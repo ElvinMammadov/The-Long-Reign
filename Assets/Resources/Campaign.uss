@@ -1,0 +1,13 @@
+.canvas { flex-grow: 1; background-color: #173b3e; color: #f8eed6; }
+.frame { position: absolute; padding: 12px; }
+.header, .content { flex-direction: row; } .header { justify-content: space-between; align-items: center; padding-bottom: 10px; }
+.brand { font-size: 15px; color: #dbc381; -unity-font-style: bold; } .season { font-size: 22px; }
+.content { flex-grow: 1; } .map { width: 56%; background-color: #dfd1aa; border-radius: 5px; }
+.map-title { color: #625841; font-size: 13px; margin: 12px; } .home, .site { position: absolute; }
+.home { left: 8%; top: 76%; color: #35584a; font-size: 18px; } .site { min-height: 46px; padding-left: 10px; padding-right: 10px; color: #263e36; background-color: #f7eed4; font-size: 16px; border-radius: 5px; }
+.upper { top: 17%; left: 8%; } .river { top: 42%; right: 7%; } .town { bottom: 8%; right: 10%; }
+.chosen, .chosen:disabled { background-color: #325c4c; color: white; opacity: 1; }
+.ledger { flex-grow: 1; flex-basis: 0; padding-left: 19px; justify-content: center; }
+.stores { color: #f0d99c; font-size: 17px; } .title { font-size: 29px; margin-top: 16px; -unity-font-style: bold; }
+.detail, .forecast { white-space: normal; font-size: 17px; } .detail { margin-top: 8px; } .forecast { margin-top: 16px; color: #e8d393; }
+.commit { background-color: #efe1b4; color: #19383c; min-height: 46px; font-size: 19px; margin-top: 13px; } .commit:disabled { opacity: 0.55; }
