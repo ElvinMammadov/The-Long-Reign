@@ -10,18 +10,32 @@ namespace LongReign.EditorTools
     {
         const string Scene = "Assets/Scenes/Spring1035.unity";
         [MenuItem("Long Reign/Build iOS Xcode project")]
-        public static void BuildIOS()
+        public static void BuildIOS() => Build(BuildTarget.iOS, "Builds/iOS");
+
+        [MenuItem("Long Reign/Build Android test APK")]
+        public static void BuildAndroid()
         {
-            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.iOS, BuildTarget.iOS))
-                throw new InvalidOperationException("Install iOS Build Support for this Unity editor.");
+            var previous = EditorUserBuildSettings.buildAppBundle;
+            try
+            {
+                EditorUserBuildSettings.buildAppBundle = false;
+                Build(BuildTarget.Android, "Builds/Android/TheLongReign.apk");
+            }
+            finally { EditorUserBuildSettings.buildAppBundle = previous; }
+        }
+
+        static void Build(BuildTarget target, string output)
+        {
+            var group = BuildPipeline.GetBuildTargetGroup(target);
+            if (!BuildPipeline.IsBuildTargetSupported(group, target))
+                throw new InvalidOperationException($"Install {target} Build Support for this editor.");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.companyName = "Elvin Mammadov";
             PlayerSettings.productName = "The Long Reign";
-            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, "com.elvinmammadov.thelongreign");
-            const string path = "Builds/iOS";
-            Directory.CreateDirectory(path);
-            var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Scene }, locationPathName = path, target = BuildTarget.iOS });
-            if (result.summary.result != BuildResult.Succeeded) throw new Exception($"iOS export: {result.summary.result} ({result.summary.totalErrors} errors)");
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group), "com.elvinmammadov.thelongreign");
+            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Scene }, locationPathName = output, target = target });
+            if (result.summary.result != BuildResult.Succeeded) throw new Exception($"{target} build: {result.summary.result} ({result.summary.totalErrors} errors)");
         }
     }
 }

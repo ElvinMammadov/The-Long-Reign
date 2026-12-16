@@ -20,6 +20,10 @@ This prototype implements **one turn**, using Unity and C# with placeholder map 
 2. Add the repository root as a local project. Allow first import to finish. Open `Assets/Scenes/Spring1035.unity`, set the Game view to landscape, and press Play. Tap or click a destination; nothing should move until **End spring**. Exit and re-enter Play mode to reset.
 3. For a phone build, select iOS in **File → Build Profiles**, switch platform, then choose **Long Reign → Build iOS Xcode project**. This exports the scene in landscape to `Builds/iOS`. Open `Unity-iPhone.xcodeproj` there, configure your own development signing team and a unique bundle ID if required, choose a connected iPhone, and Run. Do not commit signing files or the export.
 
+### Android test APK
+
+In Unity Hub, add Android Build Support, Android SDK & NDK Tools, and OpenJDK to the pinned editor. Review the module license terms during installation. Select Android in **File → Build Profiles**, switch platform, then choose **Long Reign → Build Android test APK**. The APK is written to `Builds/Android/TheLongReign.apk`. This is a local test build, not a Play Store bundle. No release signing key is needed.
+
 ### Checks
 
 With .NET 8 SDK installed, run `dotnet run --project Checks/CampChecks.csproj`. This tests the actual campaign model independently of Unity. Verify that changing selection spends nothing, all three destinations match their preview, and repeated commits cannot alter summer. This is **not** an editor, rendering or device test.
