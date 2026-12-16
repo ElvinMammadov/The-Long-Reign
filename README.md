@@ -12,9 +12,19 @@ Spring, 1035. Your camp needs pasture, your households need grain, and Nishapur 
 
 ## Development status
 
-The game is in pre-production. These are planned mechanics, not shipped features. The first milestone is **one playable turn on a phone**: choose a destination in spring, commit the move once, and arrive in summer with the resources shown in the preview.
+This prototype implements **one turn**, using Unity and C# with placeholder map markers. Start with 6 grain and herd condition 5; inspect two pastures or a town market, revise the order, then end spring once. Summer is the stopping point. Battles, city management, saving, and the rest of the seasonal economy are not implemented. No signed mobile build is published.
 
-The planned stack is **Unity and C#**, with landscape touch controls and mouse input for editor testing. There is no playable build yet. The Unity version and build instructions will be documented when the project is set up.
+## Run the prototype
+
+1. In Unity Hub install **Unity 6000.3.30f1**. For the first phone target (iPhone), include **iOS Build Support** and install Xcode on your Mac.
+2. Add the repository root as a local project. Allow first import to finish. Open `Assets/Scenes/Spring1035.unity`, set the Game view to landscape, and press Play. Tap or click a destination; nothing should move until **End spring**. Exit and re-enter Play mode to reset.
+3. For a phone build, select iOS in **File → Build Profiles**, switch platform, then choose **Long Reign → Build iOS Xcode project**. This exports the scene in landscape to `Builds/iOS`. Open `Unity-iPhone.xcodeproj` there, configure your own development signing team and a unique bundle ID if required, choose a connected iPhone, and Run. Do not commit signing files or the export.
+
+### Checks
+
+With .NET 8 SDK installed, run `dotnet run --project Checks/CampChecks.csproj`. This tests the actual campaign model independently of Unity. Verify that changing selection spends nothing, all three destinations match their preview, and repeated commits cannot alter summer. This is **not** an editor, rendering or device test.
+
+On the phone, try each route from a fresh launch, compare the summer totals to the preview, and tap **End spring** twice. Check text and buttons against the screen cutout. Record device, OS, orientation and pass/fail before calling the mobile setup verified.
 
 [Unity setup](https://github.com/ElvinMammadov/The-Long-Reign/issues/2) · [First playable turn](https://github.com/ElvinMammadov/The-Long-Reign/issues/1) · [MVP roadmap](https://github.com/ElvinMammadov/The-Long-Reign/issues)
 
