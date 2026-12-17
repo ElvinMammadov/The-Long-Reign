@@ -69,7 +69,7 @@ namespace WarsOfTheNomads
             season = Text(header,"","season");
             void ShowAtlas(){header.style.display=content.style.display=DisplayStyle.None;root.AddToClassList("canvas");atlas.Show();}
             Action(header,"Regional map",ShowAtlas).style.minHeight=42;
-            atlas=new RealmMap(frame,turn,place=>{
+            atlas=new RealmMap(root,turn,place=>{
                 atlas.Hide();root.RemoveFromClassList("canvas");
                 if(place.IsCamp)valley=new CampValley(frame,()=> $"Grain {turn.Stores.Grain} · Herd condition {turn.Stores.Herd}",()=>{valley.Dispose();valley=null;ShowAtlas();},"Regional map");
                 else city=new CityVisit(frame,place,()=>{city.Dispose();city=null;ShowAtlas();});
@@ -113,6 +113,7 @@ namespace WarsOfTheNomads
         {
             lastSafe = Screen.safeArea;
             if (frame == null || Screen.width < 1 || Screen.height < 1) return;
+            atlas?.Inset(100f * lastSafe.xMin / Screen.width, 100f * (1 - lastSafe.yMax / Screen.height));
             frame.style.left = Length.Percent(100f * lastSafe.xMin / Screen.width);
             frame.style.right = Length.Percent(100f * (1 - lastSafe.xMax / Screen.width));
             frame.style.top = Length.Percent(100f * (1 - lastSafe.yMax / Screen.height));

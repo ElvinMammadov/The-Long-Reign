@@ -18,14 +18,14 @@ namespace WarsOfTheNomads
             new MapPlace("Rayy","Western Iranian lords","Textiles",36,49,29),new MapPlace("Nasa","Ghaznavid frontier","Grain market",55,49,16),
             new MapPlace("Nishapur","Ghaznavids","Pottery and textiles",53,68,38),new MapPlace("Merv","Ghaznavids","Irrigated farms",72,43,34),
             new MapPlace("Herat","Ghaznavids","Orchards and trade",74,76,24),new MapPlace("Bukhara","Qarakhanids","City markets",83,19,32)};
-        readonly CampTurn turn; readonly Action<MapPlace> visit; readonly VisualElement root,board,bar,body,scrim;readonly Label heading,owner,economy,date,treasury,foot;readonly Button[] pins=new Button[Sites.Length];readonly Button inspect,accounts,campOrders,close;int selected;
+        readonly CampTurn turn; readonly Action<MapPlace> visit; readonly VisualElement root,board,bar,body,scrim;readonly Label heading,owner,economy,date,treasury;readonly Button[] pins=new Button[Sites.Length];readonly Button inspect,accounts,campOrders,close;int selected;
         public RealmMap(VisualElement parent,CampTurn model,Action<MapPlace> visit,Action orders){turn=model;this.visit=visit;root=new VisualElement();root.AddToClassList("atlas");root.styleSheets.Add(Resources.Load<StyleSheet>("RealmMap"));parent.Add(root);
-            bar=Box(root,"atlas-bar");Text(bar,"Wars of the Nomads: Seljuks","atlas-brand");date=Text(bar,"","atlas-date");bar.Add(new Button(orders){text="Camp orders"});treasury=Text(bar,"","atlas-treasury");
+            // The land fills the whole screen, under the notch; only the small bar respects the safe area.
             body=Box(root,"atlas-body");board=Box(body,"atlas-land");board.generateVisualContent+=Draw;
+            bar=Box(root,"atlas-bar");date=Text(bar,"","atlas-date");bar.Add(new Button(orders){text="Camp orders"});treasury=Text(bar,"","atlas-treasury");
             void Territory(string name,float x,float y){var label=Text(board,name,"atlas-realm");label.pickingMode=PickingMode.Ignore;label.style.left=Length.Percent(x);label.style.top=Length.Percent(y);}
-            Territory("BUYID",1,42);Territory("WESTERN LORDS",18,85);Territory("GHAZNAVID",58,88);Territory("QARAKHANID",69,3);
+            Territory("BUYID",8,30);Territory("WESTERN LORDS",27,73);Territory("GHAZNAVID",62,88);Territory("QARAKHANID",72,5);
             for(int i=0;i<Sites.Length;i++){int id=i;var s=Sites[i];var b=new Button(()=>{if(pinInput(id))Select(id);}){tooltip=s.Name};pins[i]=b;BindPlace(b,id);b.Add(new SettlementStamp(s));Text(b,s.Name,"atlas-caption").pickingMode=PickingMode.Ignore;b.AddToClassList("atlas-pin");b.style.left=Length.Percent(s.X);b.style.top=Length.Percent(s.Y);board.Add(b);}
-            foot=Text(root,"", "atlas-foot");
             scrim=Box(root,"atlas-scrim");var card=new ScrollView(ScrollViewMode.Vertical);card.AddToClassList("place-menu");scrim.Add(card);heading=Text(card,"","atlas-title");owner=Text(card,"","atlas-owner");
             accounts=new Button(()=>{bool reveal=economy.style.display.value==DisplayStyle.None;economy.style.display=reveal?DisplayStyle.Flex:DisplayStyle.None;accounts.text=reveal?"Hide economy":"Check economy";});card.Add(accounts);
             economy=Text(card,"","atlas-economy");inspect=new Button(()=>{Dismiss();visit(Sites[selected]);});card.Add(inspect);
@@ -35,6 +35,7 @@ namespace WarsOfTheNomads
             scrim.RegisterCallback<KeyDownEvent>(e=>{if(e.keyCode==KeyCode.Escape){Dismiss();e.StopPropagation();}});Show();}
         static VisualElement Box(VisualElement p,string c){var v=new VisualElement();v.AddToClassList(c);p.Add(v);return v;}
         static Label Text(VisualElement p,string s,string c){var l=new Label(s);l.AddToClassList(c);p.Add(l);return l;}
+        public void Inset(float left,float top){bar.style.left=Length.Percent(left);bar.style.top=Length.Percent(top);}
         public void Show(){root.style.display=DisplayStyle.Flex; UpdateCampPin(); Select(selected);Dismiss();} public void Hide()=>root.style.display=DisplayStyle.None;
         void UpdateCampPin(){var loc=turn.CampLocation;float x=53,y=33;if(loc==Destination.UpperPasture){x=48;y=23;}if(loc==Destination.RiverMeadow){x=65;y=27;}if(loc==Destination.TownMarket){x=54;y=33;}pins[0].style.left=Length.Percent(x);pins[0].style.top=Length.Percent(y);}
         bool pinInput(int id)=>scrim.style.display.value==DisplayStyle.None && pins[id].enabledInHierarchy;
@@ -49,7 +50,7 @@ namespace WarsOfTheNomads
         }
         void Open(int id){Select(id);bar.SetEnabled(false);body.SetEnabled(false);economy.style.display=DisplayStyle.None;bool owned=Sites[id].IsCamp||turn.TryGetHolding(Sites[id].Name,out _);accounts.style.display=owned?DisplayStyle.Flex:DisplayStyle.None;accounts.text="Check economy";campOrders.style.display=Sites[id].IsCamp?DisplayStyle.Flex:DisplayStyle.None;scrim.style.display=DisplayStyle.Flex;if(owned)accounts.Focus();else inspect.Focus();}
         void Dismiss(){bar.SetEnabled(true);body.SetEnabled(true);scrim.style.display=DisplayStyle.None;pins[selected].Focus();}
-        void Select(int i){selected=i;var s=Sites[i];for(int j=0;j<pins.Length;j++)pins[j].EnableInClassList("atlas-active",i==j);date.text=turn.Complete?"Year complete":turn.Current+" 1035";treasury.text=$"Yurt   Grain {turn.Stores.Grain}   ·   Silver {turn.Silver}";bool held=turn.TryGetHolding(s.Name,out var balance);heading.text=s.Name;owner.text=s.IsCamp||held?"Your nation · Seljuk following":s.Realm+" · "+s.Trade;foot.text=$"{s.Name} · {owner.text}    |    Hold a place for options · Approximate realms";inspect.text=s.IsCamp?"Visit yurts in 3D":"Visit city in 3D";
+        void Select(int i){selected=i;var s=Sites[i];for(int j=0;j<pins.Length;j++)pins[j].EnableInClassList("atlas-active",i==j);date.text=turn.Complete?"Year complete":turn.Current+" 1035";treasury.text=$"Each season  +{turn.YurtSilver} silver  ·  +{turn.YurtHerd} herd";bool held=turn.TryGetHolding(s.Name,out var balance);heading.text=s.Name;owner.text=s.IsCamp||held?"Your nation · Seljuk following":s.Realm+" · "+s.Trade;inspect.text=s.IsCamp?"Visit yurts in 3D":"Visit city in 3D";
             if(s.IsCamp){var loc=turn.CampLocation;
                 economy.text=$"Household economy\nGrain stores: {turn.Stores.Grain}\nSilver: {turn.Silver}\nHerd condition: {turn.Stores.Herd}\nMounted squads: {turn.MountedSquads}\n\nLocation: {(loc.HasValue?turn.Describe(loc.Value).Name:"Nasa frontier")}";}
             else economy.text=held?$"{s.Trade}\nGrain stores: {balance.grain}\nSilver: {balance.silver}":string.Empty;}
