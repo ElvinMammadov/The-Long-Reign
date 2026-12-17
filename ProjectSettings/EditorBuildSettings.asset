@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/LongReign/Campaign/Scenes/Spring1035.unity
+    path: Assets/WarsOfTheNomads/Campaign/Scenes/Spring1035.unity
     guid: a4947bc3f8e75585941947815372a673
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

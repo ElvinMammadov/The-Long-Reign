@@ -1,6 +1,6 @@
 using System;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     public enum Destination { UpperPasture, RiverMeadow, TownMarket }
     public enum PastureClaim { Unseen, Offered, InBattle, Paid, Yielded, Won, Lost }

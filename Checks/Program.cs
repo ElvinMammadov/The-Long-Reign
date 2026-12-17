@@ -1,5 +1,5 @@
 using System;
-using LongReign;
+using WarsOfTheNomads;
 
 static class Program
 {

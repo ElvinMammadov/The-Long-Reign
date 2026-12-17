@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     // An imagined Nasa frontier oasis: level occupied ground, a stream cut,
     // alluvial fans and broken ridgelines. Not a survey of a particular valley.

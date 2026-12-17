@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     // Fictional upland practice ground. All playable positions (including outer
     // horses in a formation) lie on the flat floor; only the margins rise.

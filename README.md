@@ -20,12 +20,12 @@ The prototype plays **one full year**, from spring through winter. Start with 6 
 
 ## Project layout
 
-Group gameplay by feature under `Assets/LongReign/`. Today there is one feature: `Campaign/Rules/` owns the season and resources in plain C#; `Campaign/UI/` sends player orders and displays the rules’ results; `Campaign/Scenes/` holds the playable scene. Its two runtime styles stay in `Campaign/UI/Resources/`. Keep platform build tools in `Assets/LongReign/Editor/` and engine-independent rule checks in `Checks/`. `Battle/` owns the standalone practice rules and field UI. Add a City folder only when its first playable feature exists. Move Unity assets with their `.meta` files to preserve references.
+Group gameplay by feature under `Assets/WarsOfTheNomads/`. Today there is one feature: `Campaign/Rules/` owns the season and resources in plain C#; `Campaign/UI/` sends player orders and displays the rules’ results; `Campaign/Scenes/` holds the playable scene. Its two runtime styles stay in `Campaign/UI/Resources/`. Keep platform build tools in `Assets/WarsOfTheNomads/Editor/` and engine-independent rule checks in `Checks/`. `Battle/` owns the standalone practice rules and field UI. Add a City folder only when its first playable feature exists. Move Unity assets with their `.meta` files to preserve references.
 
 ## Run the prototype
 
 1. In Unity Hub install **Unity 6000.3.30f1**. For the first phone target (iPhone), include **iOS Build Support** and install Xcode on your Mac.
-2. Add the repository root as a local project. Allow first import to finish. Open `Assets/LongReign/Campaign/Scenes/Spring1035.unity`, set the Game view to landscape, and press Play. Tap or click a destination; nothing should move until **End spring**. Exit and re-enter Play mode to reset.
+2. Add the repository root as a local project. Allow first import to finish. Open `Assets/WarsOfTheNomads/Campaign/Scenes/Spring1035.unity`, set the Game view to landscape, and press Play. Tap or click a destination; nothing should move until **End spring**. Exit and re-enter Play mode to reset.
 3. For a phone build, select iOS in **File → Build Profiles**, switch platform, then choose **Wars of the Nomads → Build iOS Xcode project**. This exports the scene in landscape to `Builds/iOS`. Open `Unity-iPhone.xcodeproj` there, configure your own development signing team and a unique bundle ID if required, choose a connected iPhone, and Run. Do not commit signing files or the export.
 
 ### Android test APK

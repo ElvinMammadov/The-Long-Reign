@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     // Built-in UI Toolkit buttons share pointer, touch and keyboard activation.
     public sealed class CampaignPanel : MonoBehaviour

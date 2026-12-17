@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     internal sealed class BattlePanel
     {

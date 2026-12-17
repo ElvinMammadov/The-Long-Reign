@@ -4,11 +4,11 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-namespace LongReign.EditorTools
+namespace WarsOfTheNomads.EditorTools
 {
     public static class MobileBuild
     {
-        const string Scene = "Assets/LongReign/Campaign/Scenes/Spring1035.unity";
+        const string Scene = "Assets/WarsOfTheNomads/Campaign/Scenes/Spring1035.unity";
         [MenuItem("Wars of the Nomads/Build iOS Xcode project")]
         public static void BuildIOS() => Build(BuildTarget.iOS, "Builds/iOS");
 

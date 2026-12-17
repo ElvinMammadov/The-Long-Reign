@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     // Projection only: BannerBattle remains the authority on position, morale and orders.
     internal sealed class MountedField

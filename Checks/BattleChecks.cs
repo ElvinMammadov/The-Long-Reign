@@ -1,5 +1,5 @@
 using System;
-using LongReign;
+using WarsOfTheNomads;
 static class BattleChecks
 {
     static void Expect(bool ok,string msg){if(!ok)throw new Exception(msg);}
