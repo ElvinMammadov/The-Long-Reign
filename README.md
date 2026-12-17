@@ -4,6 +4,8 @@
 
 Spring, 1035. Your camp needs pasture, your households need grain, and Nishapur is not yours. Lead a Seljuk camp through the seasons in a historical mobile strategy game that combines a turn-based campaign with separate real-time battles.
 
+[Read the MVP specification](MVP.md) for the playable chapter, the 3D camp and mounted formation requirements, and what remains beyond today’s rules prototype.
+
 ## First chapter: Before Nishapur
 
 - **Move with the seasons.** Inspect two pastures and a town market. Preview how each move affects grain and herd condition before ending the season. One turn represents three months.
@@ -12,17 +14,25 @@ Spring, 1035. Your camp needs pasture, your households need grain, and Nishapur 
 
 ## Development status
 
-This prototype implements **one turn**, using Unity and C# with placeholder map markers. Start with 6 grain and herd condition 5; inspect two pastures or a town market, revise the order, then end spring once. Summer is the stopping point. Battles, city management, saving, and the rest of the seasonal economy are not implemented. No signed mobile build is published.
+The prototype plays **one full year**, from spring through winter. Start with 6 grain and herd condition 5. After spring, staying costs no travel grain and moving costs 1. Autumn shows the winter ration requirement (6 grain) before you choose where to harvest, trade or graze. Winter previews include rations and travel. Each grain missing costs 1 herd condition; stores never become negative. Winter settlement ends the year, whether or not the camp met its rations. Use **Practice battle** to enter a separate, replayable banner contest. Tap one of three round rider markers and then the field to issue a move order. Square markers are the rivals. The side with more formations in the banner zone scores time; outnumbered formations in the zone lose morale and leave at zero. First to 12 seconds of control wins; after 75 seconds, higher score wins (equal scores draw). Pause or withdraw at any time. Return to camp without spending a season or changing supplies. This is the standalone battle prototype, not yet a pasture encounter. City management and saving are not implemented. No signed mobile build is published.
+
+## Project layout
+
+Group gameplay by feature under `Assets/LongReign/`. Today there is one feature: `Campaign/Rules/` owns the season and resources in plain C#; `Campaign/UI/` sends player orders and displays the rules’ results; `Campaign/Scenes/` holds the playable scene. Its two runtime styles stay in `Campaign/UI/Resources/`. Keep platform build tools in `Assets/LongReign/Editor/` and engine-independent rule checks in `Checks/`. `Battle/` owns the standalone practice rules and field UI. Add a City folder only when its first playable feature exists. Move Unity assets with their `.meta` files to preserve references.
 
 ## Run the prototype
 
 1. In Unity Hub install **Unity 6000.3.30f1**. For the first phone target (iPhone), include **iOS Build Support** and install Xcode on your Mac.
-2. Add the repository root as a local project. Allow first import to finish. Open `Assets/Scenes/Spring1035.unity`, set the Game view to landscape, and press Play. Tap or click a destination; nothing should move until **End spring**. Exit and re-enter Play mode to reset.
+2. Add the repository root as a local project. Allow first import to finish. Open `Assets/LongReign/Campaign/Scenes/Spring1035.unity`, set the Game view to landscape, and press Play. Tap or click a destination; nothing should move until **End spring**. Exit and re-enter Play mode to reset.
 3. For a phone build, select iOS in **File → Build Profiles**, switch platform, then choose **Long Reign → Build iOS Xcode project**. This exports the scene in landscape to `Builds/iOS`. Open `Unity-iPhone.xcodeproj` there, configure your own development signing team and a unique bundle ID if required, choose a connected iPhone, and Run. Do not commit signing files or the export.
+
+### Android test APK
+
+Install Android Build Support with Android SDK & NDK Tools and OpenJDK in Unity Hub. Switch to Android in **File → Build Profiles**, then select **Long Reign → Build Android test APK**. The local output is `Builds/Android/TheLongReign.apk`; the Android device build is not yet verified.
 
 ### Checks
 
-With .NET 8 SDK installed, run `dotnet run --project Checks/CampChecks.csproj`. This tests the actual campaign model independently of Unity. Verify that changing selection spends nothing, all three destinations match their preview, and repeated commits cannot alter summer. This is **not** an editor, rendering or device test.
+With .NET 8 SDK installed, run `dotnet run --project Checks/CampChecks.csproj`. This tests the actual campaign model independently of Unity. Verify that changing selection spends nothing, all 81 four-season routes match their previews, and repeated commits never skip a season. The same command exercises the independent battle model, including pause, morale and the three principal outcomes. This is **not** an editor, rendering or device test.
 
 On the phone, try each route from a fresh launch, compare the summer totals to the preview, and tap **End spring** twice. Check text and buttons against the screen cutout. Record device, OS, orientation and pass/fail before calling the mobile setup verified.
 
