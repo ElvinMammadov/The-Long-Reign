@@ -1,4 +1,4 @@
-Shader "LongReign/ValleyPaint" {
+Shader "WarsOfTheNomads/ValleyPaint" {
  SubShader { Tags { "RenderType"="Opaque" } Pass { Cull Off
  CGPROGRAM
  #pragma vertex vert

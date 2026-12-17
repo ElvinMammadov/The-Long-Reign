@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     // Original art kit: an illustrative neighbourhood, not a plan of any excavated city.
     internal sealed class TownQuarter

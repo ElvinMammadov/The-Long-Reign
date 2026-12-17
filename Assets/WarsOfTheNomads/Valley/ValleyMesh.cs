@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     // Batch coloured facets into one mesh per static set or animated body part.
     internal sealed class ValleyMesh

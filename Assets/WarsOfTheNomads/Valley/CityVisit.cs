@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     // Original, schematic courtyard town. Seed and market size vary by settlement.
     internal sealed class CityVisit

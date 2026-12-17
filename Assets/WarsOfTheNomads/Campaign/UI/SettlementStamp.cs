@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     // Inked isometric miniatures: texture-free and crisp at the atlas's touch scale.
     internal sealed class SettlementStamp : VisualElement

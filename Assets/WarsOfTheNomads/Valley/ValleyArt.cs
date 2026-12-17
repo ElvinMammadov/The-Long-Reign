@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     internal sealed class ValleyArt
     {

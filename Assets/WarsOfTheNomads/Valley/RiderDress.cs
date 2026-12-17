@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     // Stylized costume and carried equipment; all geometry is original, in model space.
     internal static class RiderDress

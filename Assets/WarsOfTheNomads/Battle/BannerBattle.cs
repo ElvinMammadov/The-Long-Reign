@@ -1,6 +1,6 @@
 using System;
 
-namespace LongReign
+namespace WarsOfTheNomads
 {
     public enum BattleOutcome { InPlay, Victory, Defeat, Withdrawal, Draw }
     public sealed class Formation
