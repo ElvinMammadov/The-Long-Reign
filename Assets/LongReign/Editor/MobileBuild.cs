@@ -9,17 +9,17 @@ namespace LongReign.EditorTools
     public static class MobileBuild
     {
         const string Scene = "Assets/LongReign/Campaign/Scenes/Spring1035.unity";
-        [MenuItem("Long Reign/Build iOS Xcode project")]
+        [MenuItem("Wars of the Nomads/Build iOS Xcode project")]
         public static void BuildIOS() => Build(BuildTarget.iOS, "Builds/iOS");
 
-        [MenuItem("Long Reign/Build Android test APK")]
+        [MenuItem("Wars of the Nomads/Build Android test APK")]
         public static void BuildAndroid()
         {
             var previous = EditorUserBuildSettings.buildAppBundle;
             try
             {
                 EditorUserBuildSettings.buildAppBundle = false;
-                Build(BuildTarget.Android, "Builds/Android/TheLongReign.apk");
+                Build(BuildTarget.Android, "Builds/Android/WarsOfTheNomadsSeljuks.apk");
             }
             finally { EditorUserBuildSettings.buildAppBundle = previous; }
         }
@@ -31,7 +31,7 @@ namespace LongReign.EditorTools
                 throw new InvalidOperationException($"Install {target} Build Support for this editor.");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.companyName = "Elvin Mammadov";
-            PlayerSettings.productName = "The Long Reign";
+            PlayerSettings.productName = "Wars of the Nomads: Seljuks";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group), "com.elvinmammadov.thelongreign");
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Scene }, locationPathName = output, target = target });

@@ -1,4 +1,4 @@
-# The Long Reign: House of Seljuk
+# Wars of the Nomads: Seljuks
 
 ## MVP: Before Nishapur
 
@@ -51,7 +51,7 @@ Use an explicit narrative jump from the 1035 playable year to Nishapur in 1038. 
 | **Nishapur + interruption recovery** | Complete both investment branches. Close and reopen after a turn, after combat, and during an unfinished encounter without losing or duplicating outcomes. |
 | **Mobile release candidate** | Install a test build on a named iPhone and Android phone. Record device, OS and build; check touch, safe areas, camera, readability and frame pacing in the busiest scene. Have a new player finish unaided and explain one choice they would change. |
 
-Existing work: [setup #2](https://github.com/ElvinMammadov/The-Long-Reign/issues/2), [history #3](https://github.com/ElvinMammadov/The-Long-Reign/issues/3), [first turn #1](https://github.com/ElvinMammadov/The-Long-Reign/issues/1), [seasons #4](https://github.com/ElvinMammadov/The-Long-Reign/issues/4), [practice battle #5](https://github.com/ElvinMammadov/The-Long-Reign/issues/5), [linked encounter #6](https://github.com/ElvinMammadov/The-Long-Reign/issues/6), [city #7](https://github.com/ElvinMammadov/The-Long-Reign/issues/7), [saves #8](https://github.com/ElvinMammadov/The-Long-Reign/issues/8), [visuals #9](https://github.com/ElvinMammadov/The-Long-Reign/issues/9), [playtest #10](https://github.com/ElvinMammadov/The-Long-Reign/issues/10). The 3D scene is the next design gate; passing the marker-based battle tests does not pass it.
+Existing work: [setup #2](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/2), [history #3](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/3), [first turn #1](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/1), [seasons #4](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/4), [practice battle #5](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/5), [linked encounter #6](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/6), [city #7](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/7), [saves #8](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/8), [visuals #9](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/9), [playtest #10](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/10). The 3D scene is the next design gate; passing the marker-based battle tests does not pass it.
 
 ## History, art and limits
 

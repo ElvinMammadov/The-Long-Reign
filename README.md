@@ -1,6 +1,6 @@
-# The Long Reign
+# Wars of the Nomads: Seljuks
 
-**House of Seljuk** · *From Steppe to Sultanate*
+*From Steppe to Sultanate*
 
 Spring, 1035. Your camp needs pasture, your households need grain, and Nishapur is not yours. Lead a Seljuk camp through the seasons in a historical mobile strategy game that combines a turn-based campaign with separate real-time battles.
 
@@ -24,11 +24,11 @@ Group gameplay by feature under `Assets/LongReign/`. Today there is one feature:
 
 1. In Unity Hub install **Unity 6000.3.30f1**. For the first phone target (iPhone), include **iOS Build Support** and install Xcode on your Mac.
 2. Add the repository root as a local project. Allow first import to finish. Open `Assets/LongReign/Campaign/Scenes/Spring1035.unity`, set the Game view to landscape, and press Play. Tap or click a destination; nothing should move until **End spring**. Exit and re-enter Play mode to reset.
-3. For a phone build, select iOS in **File → Build Profiles**, switch platform, then choose **Long Reign → Build iOS Xcode project**. This exports the scene in landscape to `Builds/iOS`. Open `Unity-iPhone.xcodeproj` there, configure your own development signing team and a unique bundle ID if required, choose a connected iPhone, and Run. Do not commit signing files or the export.
+3. For a phone build, select iOS in **File → Build Profiles**, switch platform, then choose **Wars of the Nomads → Build iOS Xcode project**. This exports the scene in landscape to `Builds/iOS`. Open `Unity-iPhone.xcodeproj` there, configure your own development signing team and a unique bundle ID if required, choose a connected iPhone, and Run. Do not commit signing files or the export.
 
 ### Android test APK
 
-Install Android Build Support with Android SDK & NDK Tools and OpenJDK in Unity Hub. Switch to Android in **File → Build Profiles**, then select **Long Reign → Build Android test APK**. The local output is `Builds/Android/TheLongReign.apk`; the Android device build is not yet verified.
+Install Android Build Support with Android SDK & NDK Tools and OpenJDK in Unity Hub. Switch to Android in **File → Build Profiles**, then select **Wars of the Nomads → Build Android test APK**. The local output is `Builds/Android/WarsOfTheNomadsSeljuks.apk`; the Android device build is not yet verified.
 
 ### Checks
 
@@ -36,8 +36,8 @@ With .NET 8 SDK installed, run `dotnet run --project Checks/CampChecks.csproj`. 
 
 On the phone, try each route from a fresh launch, compare the summer totals to the preview, and tap **End spring** twice. Check text and buttons against the screen cutout. Record device, OS, orientation and pass/fail before calling the mobile setup verified.
 
-[Unity setup](https://github.com/ElvinMammadov/The-Long-Reign/issues/2) · [First playable turn](https://github.com/ElvinMammadov/The-Long-Reign/issues/1) · [MVP roadmap](https://github.com/ElvinMammadov/The-Long-Reign/issues)
+[Unity setup](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/2) · [First playable turn](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/1) · [MVP roadmap](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues)
 
 ## History and game design
 
-The campaign draws on the rise of the Great Seljuks in 11th-century Khorasan. The seasonal clock, resource values, and individual pasture dispute are game-design choices, not a reconstruction of one household's journey. The [historical art brief](https://github.com/ElvinMammadov/The-Long-Reign/issues/3) tracks the evidence behind the people, places, and objects shown in the game.
+The campaign draws on the rise of the Great Seljuks in 11th-century Khorasan. The seasonal clock, resource values, and individual pasture dispute are game-design choices, not a reconstruction of one household's journey. The [historical art brief](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Seljuks/issues/3) tracks the evidence behind the people, places, and objects shown in the game.
