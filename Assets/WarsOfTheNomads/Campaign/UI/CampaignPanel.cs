@@ -11,8 +11,10 @@ namespace WarsOfTheNomads
         readonly Button[] markers = new Button[3];
         readonly string[] mapClasses = { "upper", "river", "town" };
         Label season, ledger, detail, forecast, title, home;
-        Button commit, pay, raid, buy;
-        VisualElement claimChoices, campActions;
+        Button commit, pay, raid, recruit;
+        readonly Button[] raise = new Button[4];
+        Label yurtStores;
+        VisualElement claimChoices, campActions, yurts;
         VisualElement frame;
         BattlePanel practice;
         CampValley valley;
@@ -91,7 +93,18 @@ namespace WarsOfTheNomads
             Action(claimChoices,"Contest at Dry Pass",()=>OpenField(true));
             campActions=Box(panel,"claim-choices");
             raid=Action(campActions,"Raid the caravan road",()=>OpenField(false,true));
-            buy=Action(campActions,"Buy 1 grain for 1 silver",()=>{turn.BuyGrain();Refresh();});
+            // Camp yurts: a full-width list that replaces the map and ledger while open.
+            yurts=Box(frame,"yurts");yurts.style.display=DisplayStyle.None;
+            var top=Box(yurts,"yurt-row");Text(top,"Camp yurts","title");yurtStores=Text(top,"","stores");
+            Action(top,"Back to orders",()=>{yurts.style.display=DisplayStyle.None;content.style.display=DisplayStyle.Flex;Refresh();});
+            foreach(Yurt yurt in Enum.GetValues(typeof(Yurt))){
+                var plan=CampTurn.Plan(yurt);var row=Box(yurts,"yurt-row");
+                Text(row,$"{plan.Name} · {plan.Effect}","yurt-name");
+                raise[(int)yurt]=Action(row,"",()=>{turn.Raise(yurt);Refresh();});
+            }
+            var muster=Box(yurts,"yurt-row");Text(muster,"Mounted squads · raised at the warriors' yurt","yurt-name");
+            recruit=Action(muster,"",()=>{turn.Recruit();Refresh();});
+            Action(campActions,"Camp yurts",()=>{content.style.display=DisplayStyle.None;yurts.style.display=DisplayStyle.Flex;Refresh();});
             commit.AddToClassList("commit");
             SafeArea(); Refresh(); ShowAtlas();
         }
@@ -124,10 +137,10 @@ namespace WarsOfTheNomads
                 title.text = $"{receipt.Season}: {receipt.Site.Name}";
                 detail.text = $"Grain {receipt.Before.Grain} → {receipt.After.Grain}    Herd {receipt.Before.Herd} → {receipt.After.Herd}\n{receipt.Site.Note}";
                 if (receipt.Travel > 0) detail.text += $" Travel: {receipt.Travel} grain.";
-                if (receipt.Silver > 0) detail.text += $" Produce sold: +{receipt.Silver} silver.";
+                if (receipt.Silver > 0) detail.text += $" Felt workshop: +{receipt.Silver} silver.";
                 if (receipt.Season == Season.Winter) detail.text += receipt.Shortfall == 0
-                    ? $" Rations met: {CampTurn.WinterRations} grain."
-                    : $" Rations: {CampTurn.WinterRations - receipt.Shortfall} of {CampTurn.WinterRations}. Shortage cost {receipt.Shortfall} herd condition.";
+                    ? $" Rations met: {turn.Rations} grain."
+                    : $" Rations: {turn.Rations - receipt.Shortfall} of {turn.Rations}. Shortage cost {receipt.Shortfall} herd condition.";
             }
             else if (turn.Order.HasValue) {
                 var site = turn.Order.Value;
@@ -136,16 +149,25 @@ namespace WarsOfTheNomads
             } else detail.text = turn.Current == Season.Spring ? "Tap a pasture or the market to compare your supplies before you move." : "Tap your camp to stay or another site to move.";
             var after = turn.Preview(out int shortage);
             forecast.text = turn.Order.HasValue ? $"After turn: {after.Grain} grain  /  {after.Herd} herd" : turn.Complete ? "Four seasons completed" : "Choose a site for this season";
-            if (turn.Order.HasValue && turn.MarketSilver(turn.Order.Value) > 0) forecast.text += $"  /  +{turn.MarketSilver(turn.Order.Value)} silver ({turn.Produce})";
+            if (turn.Order.HasValue && turn.YurtSilver > 0) forecast.text += $"  /  +{turn.YurtSilver} silver";
             if (!turn.Complete && (turn.Current == Season.Autumn || turn.Current == Season.Winter)) {
-                forecast.text += $"\nWinter rations: {CampTurn.WinterRations} grain.";
+                forecast.text += $"\nWinter rations: {turn.Rations} grain.";
                 if (turn.Current == Season.Winter && turn.Order.HasValue) forecast.text += shortage == 0 ? " Fully covered." : $" Short {shortage}: −{shortage} herd.";
             }
             bool offered=turn.Claim==PastureClaim.Offered;
             claimChoices.style.display=offered?DisplayStyle.Flex:DisplayStyle.None;
             commit.style.display=offered?DisplayStyle.None:DisplayStyle.Flex;
             raid.style.display=turn.CanRaid?DisplayStyle.Flex:DisplayStyle.None;
-            buy.style.display=turn.CanBuyGrain?DisplayStyle.Flex:DisplayStyle.None;
+            campActions.style.display=offered?DisplayStyle.None:DisplayStyle.Flex;
+            yurtStores.text=$"Grain {turn.Stores.Grain}   Silver {turn.Silver}   Squads {turn.MountedSquads}/{BannerBattle.PerSide}";
+            foreach(Yurt yurt in Enum.GetValues(typeof(Yurt))){
+                var plan=CampTurn.Plan(yurt);var b=raise[(int)yurt];
+                string cost=plan.Grain>0?$"{plan.Grain} grain":$"{plan.Silver} silver";
+                b.text=turn.Has(yurt)?"Raised":turn.RaisedThisSeason?"One yurt per season":$"Raise · {cost}";
+                b.SetEnabled(turn.CanRaise(yurt));
+            }
+            recruit.text=!turn.Has(Yurt.Warriors)?"Needs warriors' yurt":turn.MountedSquads>=BannerBattle.PerSide?"Squads at full strength":$"Raise a squad · {CampTurn.RecruitSilver} silver, {CampTurn.RecruitGrain} grain";
+            recruit.SetEnabled(turn.CanRecruit);
             if(offered){
                 title.text="Rival pasture claim";
                 detail.text="Fictional encounter · Pay for grazing rights, leave for the meadow or market, or fight. Losing closes the upper pasture; lost squads stay lost.";
