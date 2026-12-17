@@ -3,6 +3,7 @@ using System;
 namespace LongReign
 {
     public enum Destination { UpperPasture, RiverMeadow, TownMarket }
+    public enum PastureClaim { Unseen, Offered, InBattle, Paid, Yielded, Won, Lost }
     public enum Season { Spring, Summer, Autumn, Winter }
 
     public readonly struct Supplies
@@ -61,11 +62,37 @@ namespace LongReign
         public Supplies Stores { get; private set; } = new Supplies(6, 5);
         public Destination? Order { get; private set; }
         public Destination? CampLocation { get; private set; }
+        // Private local accounts, separate from the mobile household. Grazing access
+        // does not grant a land account. City governance can register one on acquisition.
+        readonly System.Collections.Generic.Dictionary<string,(int grain,int silver)> holdings = new System.Collections.Generic.Dictionary<string,(int,int)>();
+        public int Silver { get; private set; } // No silver income in the nomadic chapter.
+        public bool TryGetHolding(string place,out (int grain,int silver) balance) => holdings.TryGetValue(place,out balance);
+        public void RecordHolding(string place,int grain,int silver){if(string.IsNullOrWhiteSpace(place)||grain<0||silver<0)throw new ArgumentException("Invalid holding");holdings[place]=(grain,silver);}
+        public const int GrazingFee = 5;
+        public PastureClaim Claim { get; private set; }
+        public int MountedSquads { get; private set; } = BannerBattle.PerSide;
+        public bool ClaimPending => Claim == PastureClaim.Offered || Claim == PastureClaim.InBattle;
+        public bool UpperOpen => Claim != PastureClaim.Yielded && Claim != PastureClaim.Lost;
+        public bool PayForAccess(){
+            if(Claim != PastureClaim.Offered || Stores.Grain < GrazingFee) return false;
+            Stores = new Supplies(Stores.Grain-GrazingFee, Stores.Herd); Claim=PastureClaim.Paid; return true;
+        }
+        public bool YieldPasture(){if(Claim != PastureClaim.Offered)return false; Claim=PastureClaim.Yielded; return true;}
+        // The campaign remains frozen in memory until the matching battle result returns.
+        public (Season season, Destination? camp, Supplies stores, int squads)? BeforeBattle { get; private set; }
+        public bool BeginClaimBattle(){
+            if(Claim != PastureClaim.Offered)return false;
+            BeforeBattle=(Current,CampLocation,Stores,MountedSquads); Claim=PastureClaim.InBattle;return true;
+        }
+        public bool FinishClaimBattle(BattleOutcome result,int survivors){
+            if(Claim!=PastureClaim.InBattle || !BeforeBattle.HasValue || result==BattleOutcome.InPlay || !Enum.IsDefined(typeof(BattleOutcome),result) || survivors<0 || survivors>BeforeBattle.Value.squads)return false;
+            MountedSquads=survivors; Claim=result==BattleOutcome.Victory?PastureClaim.Won:PastureClaim.Lost;BeforeBattle=null;return true;
+        }
         public Site Describe(Destination site) => Seasons[(int)Current][(int)site];
         public int TravelGrain(Destination site) => Current != Season.Spring && site != CampLocation ? 1 : 0;
         public void Select(Destination site)
         {
-            if (!Complete && Enum.IsDefined(typeof(Destination), site)) Order = site;
+            if (!Complete && !ClaimPending && (site!=Destination.UpperPasture || UpperOpen) && Enum.IsDefined(typeof(Destination), site)) Order = site;
         }
         public Supplies Preview() => Preview(out _);
         public Supplies Preview(out int shortfall)
@@ -83,14 +110,14 @@ namespace LongReign
         }
         public bool EndSeason()
         {
-            if (Complete || !Order.HasValue) return false;
+            if (Complete || ClaimPending || !Order.HasValue) return false;
             var site = Order.Value;
             var after = Preview(out int shortfall);
             LastTurn = new TurnReceipt(Current, Describe(site), Stores, after, TravelGrain(site), shortfall);
             Stores = after;
             CampLocation = Order; Order = null;
             if (Current == Season.Winter) Complete = true;
-            else Current++;
+            else { Current++; if(Current==Season.Summer && Claim==PastureClaim.Unseen) Claim=PastureClaim.Offered; }
             return true;
         }
     }

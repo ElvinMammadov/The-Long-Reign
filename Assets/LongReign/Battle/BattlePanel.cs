@@ -7,51 +7,45 @@ namespace LongReign
     internal sealed class BattlePanel
     {
         readonly BannerBattle battle = new BannerBattle();
-        readonly VisualElement root, field, goal;
+        readonly MountedField world=new MountedField();
+        readonly VisualElement root, field;
         readonly Label status, hint;
-        readonly Label[] tokens = new Label[BannerBattle.PerSide*2];
-        readonly Button pause, leave;
-        static readonly string[] Names={"I", "II", "III", "A", "B", "C"};
+        readonly Label[] names=new Label[6], orders=new Label[3];
+        readonly Button[] roster=new Button[3]; readonly Button pause,leave;
+        static readonly string[] Roles={"Archers","Retainers","Scouts"};
+        static readonly string[] Ids={"I","II","III","A","B","C"};
         int lastScore=-1,lastRival=-1,lastSecond=-1,lastSelection=-2,lastMorale=-1;
-        public BattlePanel(VisualElement parent, Action close)
-        {
-            root=new VisualElement(); root.AddToClassList("practice"); parent.Add(root);
-            root.styleSheets.Add(Resources.Load<StyleSheet>("PracticeField"));
+        readonly bool campaign;
+        public BattlePanel(VisualElement parent, Action<BattleOutcome,int> close, bool campaign=false){
+            this.campaign=campaign;
+            root=new VisualElement();root.AddToClassList("practice");parent.Add(root);root.styleSheets.Add(Resources.Load<StyleSheet>("PracticeField"));
             var bar=new VisualElement();bar.AddToClassList("practice-bar");root.Add(bar);
             status=new Label();status.AddToClassList("score");bar.Add(status);
             pause=new Button(()=>{battle.TogglePause();Refresh(true);}){text="Pause"};bar.Add(pause);
-            leave=new Button(()=>{if(battle.Outcome==BattleOutcome.InPlay){battle.Withdraw();Refresh(true);}else{root.RemoveFromHierarchy();close();}}){text="Withdraw"};bar.Add(leave);
+            leave=new Button(()=>{if(battle.Outcome==BattleOutcome.InPlay){battle.Withdraw();Refresh(true);}else{root.RemoveFromHierarchy();close(battle.Outcome,battle.YourSurvivors);}}){text="Withdraw"};bar.Add(leave);
             field=new VisualElement();field.AddToClassList("field");root.Add(field);
-            var circle=new VisualElement{pickingMode=PickingMode.Ignore};circle.AddToClassList("objective");field.Add(circle);
-            var banner=new Label("⚑"){pickingMode=PickingMode.Ignore};banner.AddToClassList("flag");circle.Add(banner);
-            goal=new Label("×"){pickingMode=PickingMode.Ignore};goal.AddToClassList("goal");field.Add(goal);
-            for(int i=0;i<tokens.Length;i++){
-                int id=i;var t=new Label(Names[i]);tokens[i]=t;t.AddToClassList("token");t.AddToClassList(battle.Units[i].Friendly?"riders":"rivals"); field.Add(t);
-                if(battle.Units[i].Friendly)t.RegisterCallback<PointerDownEvent>(e=>{battle.Select(id);Refresh(true);e.StopPropagation();});
-                else t.pickingMode=PickingMode.Ignore;
+            for(int i=0;i<names.Length;i++){
+                int id=i;var tag=new Label(Ids[i]);tag.AddToClassList("squad-tag");tag.AddToClassList(i<3?"friendly":"rival");field.Add(tag);names[i]=tag;
+                if(i<3){tag.RegisterCallback<PointerDownEvent>(e=>{if(!battle.Paused)battle.Select(id);Refresh(true);e.StopPropagation();});var marker=new Label(Ids[i]+" ×"){pickingMode=PickingMode.Ignore};marker.AddToClassList("order");field.Add(marker);orders[i]=marker;}
+                else tag.pickingMode=PickingMode.Ignore;
             }
-            field.RegisterCallback<PointerDownEvent>(e=>{var p=field.WorldToLocal(e.position);battle.Order(p.x/field.contentRect.width,p.y/field.contentRect.height);Refresh(true);});
-            hint=new Label();hint.AddToClassList("practice-hint");root.Add(hint);
-            Refresh(true);
+            field.RegisterCallback<PointerDownEvent>(e=>{world.Tap(field,e.position,battle);Refresh(true);});
+            var row=new VisualElement();row.AddToClassList("practice-bar");root.Add(row);
+            for(int i=0;i<3;i++){int id=i;roster[i]=new Button(()=>{battle.Select(id);Refresh(true);}){text=Ids[i]+"  "+Roles[i]};row.Add(roster[i]);}
+            hint=new Label();hint.AddToClassList("practice-hint");row.Add(hint);Refresh(true);
         }
-        static void Place(VisualElement v,float x,float y){v.style.left=Length.Percent(100*x);v.style.top=Length.Percent(100*y);}
-        public void Tick(float dt){battle.Step(Math.Min(dt,.1f));Refresh(false);}
-        void Refresh(bool force){
-            bool done=battle.Outcome!=BattleOutcome.InPlay;
-            for(int i=0;i<tokens.Length;i++){
-                var u=battle.Units[i];Place(tokens[i],u.X,u.Y);tokens[i].EnableInClassList("selected",i==battle.Selected);
-                tokens[i].style.display=u.Active?DisplayStyle.Flex:DisplayStyle.None;
-            }
-            bool selected=battle.Selected>=0;goal.style.display=selected&&!done?DisplayStyle.Flex:DisplayStyle.None;
-            if(selected){var u=battle.Units[battle.Selected];Place(goal,u.GoalX,u.GoalY);}
-            int s=(int)battle.YourScore,r=(int)battle.RivalScore,sec=(int)Math.Ceiling(Math.Max(0,BannerBattle.Duration-battle.Elapsed));
-            int morale=selected?(int)Math.Ceiling(battle.Units[battle.Selected].Morale):-1;
-            if(!force && lastScore==s && lastRival==r && lastSecond==sec && lastSelection==battle.Selected && lastMorale==morale && !done)return;
-            if(!force && leave.text=="Return to camp" && done)return;
+        static void Place(VisualElement tag,Vector2 local){tag.style.left=local.x;tag.style.top=local.y;}
+        public void Tick(float dt){dt=Math.Min(dt,.1f);battle.Step(dt);Refresh(false,dt);}
+        void Refresh(bool force,float dt=0){world.Update(battle,dt);bool done=battle.Outcome!=BattleOutcome.InPlay;
+            for(int i=0;i<names.Length;i++){bool active=battle.Units[i].Active;Place(names[i],field.WorldToLocal(world.SquadLabel(field,i)));names[i].style.display=active?DisplayStyle.Flex:DisplayStyle.None;names[i].EnableInClassList("selected",i==battle.Selected);
+                if(i<3){roster[i].SetEnabled(!done&&!battle.Paused&&active);roster[i].EnableInClassList("selected",i==battle.Selected);orders[i].style.display=world.IsMoving(i)?DisplayStyle.Flex:DisplayStyle.None;if(world.IsMoving(i))Place(orders[i],field.WorldToLocal(world.GoalLabel(field,i)));}}
+            int s=(int)battle.YourScore,r=(int)battle.RivalScore,sec=(int)Math.Ceiling(Math.Max(0,BannerBattle.Duration-battle.Elapsed));int morale=battle.Selected>=0?(int)Math.Ceiling(battle.Units[battle.Selected].Morale):-1;
+            if(!force && lastScore==s && lastRival==r && lastSecond==sec && lastSelection==battle.Selected && lastMorale==morale)return;
             lastScore=s;lastRival=r;lastSecond=sec;lastSelection=battle.Selected;lastMorale=morale;
-            status.text=done?$"{battle.Outcome} · {battle.YourSurvivors}/3 squads remain":$"Banner   You {s} : {r} Rival    ·    {sec}s";
+            status.text=done?$"{battle.Outcome} · {battle.YourSurvivors}/3 squads remain":$"Dry Pass   {s} : {r}    ·    {sec}s";
             pause.SetEnabled(!done);pause.text=battle.Paused?"Resume":"Pause";leave.text=done?"Return to camp":"Withdraw";
-            hint.text=done? $"{(battle.Outcome==BattleOutcome.Withdrawal?"You left the field.":"Banner contest finished.")} Practice does not change your campaign.":battle.Paused?"Paused. Resume to move.":!selected?"Tap a round squad, then the ground. Outnumber rivals inside the ring for 12 seconds total.":$"Riders {Names[battle.Selected]} · Morale {morale}/100. Tap ground to move. Outnumber rivals in the ring to score.";
+            hint.text=done?(campaign?(battle.Outcome==BattleOutcome.Victory?"Upper pasture secured. Return with your surviving squads.":"Upper pasture lost. Meadow and market remain open."):"Practice ended. Campaign unchanged."):battle.Paused?"Paused · orders held.":battle.Selected<0?"Select riders. Outnumber rivals in the ring for 12s total.":$"{Roles[battle.Selected]} · Morale {morale}/100. Tap ground to move.";
         }
+        public void Dispose()=>world.Dispose();
     }
 }

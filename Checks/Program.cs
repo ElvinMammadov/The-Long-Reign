@@ -11,9 +11,24 @@ static class Program
         Check(r != null && r.Season == season && r.Site.Name == t.Describe(site).Name &&
             Equal(r.Before,before) && Equal(r.After,after) && r.Travel == travel && r.Shortfall == shortfall, "Incorrect receipt: " + season);
     }
+    static void ClaimChecks()
+    {
+        CampTurn Summer(Destination start){var t=new CampTurn();t.Select(start);Check(t.EndSeason() && t.Claim==PastureClaim.Offered,"Claim appears");return t;}
+        var pay=Summer(Destination.TownMarket);Check(pay.PayForAccess() && !pay.PayForAccess() && pay.Stores.Grain==5 && pay.Current==Season.Summer && pay.CampLocation==Destination.TownMarket,"Pay once");
+        var leave=Summer(Destination.UpperPasture);Check(!leave.PayForAccess() && leave.Stores.Grain==4 && leave.YieldPasture() && !leave.BeginClaimBattle(),"Short of grain / yield");
+        leave.Select(Destination.UpperPasture);Check(!leave.EndSeason(),"Closed pasture");leave.Select(Destination.TownMarket);Check(leave.EndSeason() && leave.Current==Season.Autumn && !leave.ClaimPending,"Alternative route");
+        foreach(var outcome in new[]{BattleOutcome.Victory,BattleOutcome.Withdrawal,BattleOutcome.Defeat,BattleOutcome.Draw}){
+            var t=Summer(Destination.RiverMeadow);Check(t.BeginClaimBattle() && !t.BeginClaimBattle() && t.BeforeBattle.Value.stores.Grain==5,"Snapshot");
+            t.Select(Destination.TownMarket);Check(!t.EndSeason() && !t.PayForAccess() && !t.YieldPasture() && !t.FinishClaimBattle(BattleOutcome.InPlay,2) && !t.FinishClaimBattle(outcome,4),"Frozen until valid result");
+            Check(t.FinishClaimBattle(outcome,1) && !t.FinishClaimBattle(outcome,3) && t.MountedSquads==1 && !t.BeforeBattle.HasValue && t.Current==Season.Summer && t.CampLocation==Destination.RiverMeadow && Equal(t.Stores,new Supplies(5,7)),"One result, no season cost");
+            Check(t.UpperOpen==(outcome==BattleOutcome.Victory),"Access tracks result");t.Select(Destination.RiverMeadow);Check(t.EndSeason() && !t.ClaimPending,"Playable after return");
+        }
+        Console.WriteLine("PASS: pay, insufficient grain, yield, victory, defeat, draw, withdrawal, freeze, survivors and one-shot settlement.");
+    }
     static void Main()
     {
         BattleChecks.Run();
+        ClaimChecks();
         var spring = new[] { new Supplies(4,8), new Supplies(5,7), new Supplies(10,4) };
         var summer = new[] { new Supplies(-2,4), new Supplies(0,2), new Supplies(3,-1) };
         int routes = 0, shortages = 0, covered = 0;
@@ -29,6 +44,7 @@ static class Program
             Check(t.Current == Season.Spring && Equal(t.Stores,new Supplies(6,5)) && t.CampLocation == null && Equal(t.Preview(),first), "Spring preview");
             Check(t.EndSeason() && t.Current == Season.Summer && t.CampLocation == from && Equal(t.Stores,first) && !t.EndSeason(),"Summer arrival / no double tap");
             Receipt(t,Season.Spring,from,new Supplies(6,5),first,0);
+            Check(t.BeginClaimBattle() && t.FinishClaimBattle(BattleOutcome.Victory,3),"Secure pasture before testing seasonal yields");
             t.Select(Destination.UpperPasture); t.Select(to);
             var delta = summer[(int)to]; var expected = new Supplies(first.Grain + delta.Grain - (from==to?0:1),first.Herd+delta.Herd);
             Check(Equal(t.Stores,first) && t.CampLocation==from && Equal(t.Preview(),expected),"Summer preview");

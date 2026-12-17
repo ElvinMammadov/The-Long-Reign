@@ -1,0 +1,6 @@
+.valley { flex-grow: 1; }
+.valley-bar { flex-direction: row; align-items: center; background-color: rgb(31,56,48); padding-left: 12px; padding-right: 6px; }
+.valley-title { flex-grow: 1; color: #f2e3be; font-size: 20px; }
+.valley-bar Button { min-width: 48px; min-height: 42px; color: #283e37; background-color: #ebdcba; font-size: 17px; }
+.valley-ground { flex-grow: 1; }
+.valley-note { background-color: rgb(31,56,48); color: #f2e4c6; white-space: normal; padding: 7px 12px; font-size: 16px; }
