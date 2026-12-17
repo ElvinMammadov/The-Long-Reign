@@ -11,8 +11,8 @@ namespace WarsOfTheNomads
     public sealed class YurtPlan
     {
         public readonly string Name, Effect;
-        public readonly int Grain, Silver;
-        public YurtPlan(string name, string effect, int grain, int silver) { Name = name; Effect = effect; Grain = grain; Silver = silver; }
+        public readonly int Grain, Dinars;
+        public YurtPlan(string name, string effect, int grain, int dinars) { Name = name; Effect = effect; Grain = grain; Dinars = dinars; }
     }
 
     public readonly struct Supplies
@@ -36,9 +36,9 @@ namespace WarsOfTheNomads
         public readonly Season Season;
         public readonly Site Site;
         public readonly Supplies Before, After;
-        public readonly int Travel, Shortfall, Silver;
-        public TurnReceipt(Season season, Site site, Supplies before, Supplies after, int travel, int shortfall, int silver)
-        { Season = season; Site = site; Before = before; After = after; Travel = travel; Shortfall = shortfall; Silver = silver; }
+        public readonly int Travel, Shortfall, Dinars;
+        public TurnReceipt(Season season, Site site, Supplies before, Supplies after, int travel, int shortfall, int dinars)
+        { Season = season; Site = site; Before = before; After = after; Travel = travel; Shortfall = shortfall; Dinars = dinars; }
     }
 
     public sealed class CampTurn
@@ -73,43 +73,43 @@ namespace WarsOfTheNomads
         public Destination? CampLocation { get; private set; }
         // Private local accounts, separate from the mobile household. Grazing access
         // does not grant a land account. City governance can register one on acquisition.
-        readonly System.Collections.Generic.Dictionary<string,(int grain,int silver)> holdings = new System.Collections.Generic.Dictionary<string,(int,int)>();
-        public int Silver { get; private set; }
+        readonly System.Collections.Generic.Dictionary<string,(int grain,int dinars)> holdings = new System.Collections.Generic.Dictionary<string,(int,int)>();
+        public int Dinars { get; private set; }
         // Camp yurts work on their own at the end of every season. Building is instant and
         // spends no season, but the camp raises only one yurt per season. Prototype values.
         static readonly YurtPlan[] Plans = {
-            new YurtPlan("Felt workshop", "+2 silver every season", 3, 0),
+            new YurtPlan("Felt workshop", "+2 dinars every season", 3, 0),
             new YurtPlan("Herders' yurt", "+1 herd every season except winter", 2, 0),
             new YurtPlan("Grain store", "Winter rations 6 → 4 grain", 0, 2),
             new YurtPlan("Warriors' yurt", "Raise riders to replace lost squads", 0, 3)
         };
         readonly bool[] raised = new bool[Plans.Length];
         bool raisedThisSeason;
-        public const int RecruitSilver = 3, RecruitGrain = 1;
+        public const int RecruitDinars = 3, RecruitGrain = 1;
         public static YurtPlan Plan(Yurt yurt) => Plans[(int)yurt];
         public bool Has(Yurt yurt) => Enum.IsDefined(typeof(Yurt), yurt) && raised[(int)yurt];
         public bool RaisedThisSeason => raisedThisSeason;
         public int Rations => Has(Yurt.GrainStore) ? WinterRations - 2 : WinterRations;
-        public int YurtSilver => Has(Yurt.FeltWorkshop) ? 2 : 0;
+        public int YurtDinars => Has(Yurt.FeltWorkshop) ? 2 : 0;
         public int YurtHerd => Has(Yurt.Herders) && Current != Season.Winter ? 1 : 0;
         public bool CanRaise(Yurt yurt) => Enum.IsDefined(typeof(Yurt), yurt) && !Complete && !Busy && !raisedThisSeason && !raised[(int)yurt]
-            && Stores.Grain >= Plan(yurt).Grain && Silver >= Plan(yurt).Silver;
+            && Stores.Grain >= Plan(yurt).Grain && Dinars >= Plan(yurt).Dinars;
         public bool Raise(Yurt yurt)
         {
             if (!CanRaise(yurt)) return false;
-            Stores = new Supplies(Stores.Grain - Plan(yurt).Grain, Stores.Herd); Silver -= Plan(yurt).Silver;
+            Stores = new Supplies(Stores.Grain - Plan(yurt).Grain, Stores.Herd); Dinars -= Plan(yurt).Dinars;
             raised[(int)yurt] = raisedThisSeason = true; return true;
         }
         // The field musters at most a full side, so the camp cannot hold more squads than that.
-        public bool CanRecruit => !Complete && !Busy && Has(Yurt.Warriors) && MountedSquads < BannerBattle.PerSide && Silver >= RecruitSilver && Stores.Grain >= RecruitGrain;
+        public bool CanRecruit => !Complete && !Busy && Has(Yurt.Warriors) && MountedSquads < BannerBattle.PerSide && Dinars >= RecruitDinars && Stores.Grain >= RecruitGrain;
         public bool Recruit()
         {
             if (!CanRecruit) return false;
-            Silver -= RecruitSilver; Stores = new Supplies(Stores.Grain - RecruitGrain, Stores.Herd); MountedSquads++; return true;
+            Dinars -= RecruitDinars; Stores = new Supplies(Stores.Grain - RecruitGrain, Stores.Herd); MountedSquads++; return true;
         }
         // One caravan raid a year, in the riding seasons. Victory brings plunder; win or
         // lose, the town shuts its market for the rest of this season and the next.
-        public const int RaidGrain = 4, RaidSilver = 3, RaidShutSeasons = 2;
+        public const int RaidGrain = 4, RaidDinars = 3, RaidShutSeasons = 2;
         public RaidState Raid { get; private set; }
         int marketShut;
         public bool MarketOpen => marketShut == 0;
@@ -125,13 +125,13 @@ namespace WarsOfTheNomads
         {
             if (Raid != RaidState.InBattle || result == BattleOutcome.InPlay || !Enum.IsDefined(typeof(BattleOutcome), result) || survivors < 0 || survivors > BannerBattle.PerSide) return false;
             MountedSquads = Math.Min(MountedSquads, survivors);
-            if (result == BattleOutcome.Victory) { Stores = new Supplies(Stores.Grain + RaidGrain, Stores.Herd); Silver += RaidSilver; }
+            if (result == BattleOutcome.Victory) { Stores = new Supplies(Stores.Grain + RaidGrain, Stores.Herd); Dinars += RaidDinars; }
             marketShut = RaidShutSeasons; Raid = RaidState.Done;
             if (Order == Destination.TownMarket) Order = null;
             return true;
         }
-        public bool TryGetHolding(string place,out (int grain,int silver) balance) => holdings.TryGetValue(place,out balance);
-        public void RecordHolding(string place,int grain,int silver){if(string.IsNullOrWhiteSpace(place)||grain<0||silver<0)throw new ArgumentException("Invalid holding");holdings[place]=(grain,silver);}
+        public bool TryGetHolding(string place,out (int grain,int dinars) balance) => holdings.TryGetValue(place,out balance);
+        public void RecordHolding(string place,int grain,int dinars){if(string.IsNullOrWhiteSpace(place)||grain<0||dinars<0)throw new ArgumentException("Invalid holding");holdings[place]=(grain,dinars);}
         public const int GrazingFee = 5;
         public PastureClaim Claim { get; private set; }
         public int MountedSquads { get; private set; } = BannerBattle.PerSide;
@@ -177,9 +177,9 @@ namespace WarsOfTheNomads
             if (Complete || Busy || !Order.HasValue) return false;
             var site = Order.Value;
             var after = Preview(out int shortfall);
-            int silver = YurtSilver;
-            LastTurn = new TurnReceipt(Current, Describe(site), Stores, after, TravelGrain(site), shortfall, silver);
-            Stores = after; Silver += silver;
+            int dinars = YurtDinars;
+            LastTurn = new TurnReceipt(Current, Describe(site), Stores, after, TravelGrain(site), shortfall, dinars);
+            Stores = after; Dinars += dinars;
             if (marketShut > 0) marketShut--;
             raisedThisSeason = false;
             CampLocation = Order; Order = null;
