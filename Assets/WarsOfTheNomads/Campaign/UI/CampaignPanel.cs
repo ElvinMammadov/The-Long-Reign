@@ -102,7 +102,7 @@ namespace WarsOfTheNomads
                 Text(row,$"{plan.Name} · {plan.Effect}","yurt-name");
                 raise[(int)yurt]=Action(row,"",()=>{turn.Raise(yurt);Refresh();});
             }
-            var muster=Box(yurts,"yurt-row");Text(muster,"Mounted squads · raised at the warriors' yurt","yurt-name");
+            var muster=Box(yurts,"yurt-row");Text(muster,"Mounted squads · replace losses","yurt-name");
             recruit=Action(muster,"",()=>{turn.Recruit();Refresh();});
             Action(campActions,"Camp yurts",()=>{content.style.display=DisplayStyle.None;yurts.style.display=DisplayStyle.Flex;Refresh();});
             commit.AddToClassList("commit");
