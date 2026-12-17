@@ -108,7 +108,8 @@ namespace WarsOfTheNomads
             commit.AddToClassList("commit");
             SafeArea(); Refresh(); ShowAtlas();
         }
-        void Update(){ if (Screen.safeArea != lastSafe) SafeArea(); practice?.Tick(Time.unscaledDeltaTime); valley?.Tick(Time.deltaTime); atlas?.Tick(); }
+        void Update(){ if (Screen.safeArea != lastSafe) SafeArea(); practice?.Tick(Time.unscaledDeltaTime); valley?.Tick(Time.deltaTime); }
+        void LateUpdate() => atlas?.Tick();
         void SafeArea()
         {
             lastSafe = Screen.safeArea;

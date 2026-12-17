@@ -30,11 +30,11 @@ namespace WarsOfTheNomads
             var cities=new System.Collections.Generic.List<(float,float,int)>();foreach(var s in Sites)if(!s.IsCamp)cities.Add((s.Lon,s.Lat,s.Sphere));terrain=new RealmTerrain(cities.ToArray());
             // Drag the land to pan; pinch, the wheel or the bar buttons zoom. Pins keep their own tap and hold.
             board.RegisterCallback<PointerDownEvent>(e=>{if(e.target!=board||drag!=-1)return;drag=e.pointerId;dragFrom=e.position;dragging=false;board.CapturePointer(drag);});
-            board.RegisterCallback<PointerMoveEvent>(e=>{if(e.pointerId!=drag||Input.touchCount>1)return;Vector2 now=e.position;if(!dragging&&(now-dragFrom).magnitude<7)return;dragging=true;terrain.Pan(board,dragFrom,now);dragFrom=now;});
+            board.RegisterCallback<PointerMoveEvent>(e=>{if(e.pointerId!=drag||Input.touchCount>1)return;Vector2 now=e.position;if(!dragging&&(now-dragFrom).magnitude<7)return;dragging=true;terrain.Pan(board,dragFrom,now);dragFrom=now;Reposition();});
             board.RegisterCallback<PointerUpEvent>(e=>{if(e.pointerId!=drag)return;board.ReleasePointer(drag);drag=-1;});
             board.RegisterCallback<PointerCaptureOutEvent>(e=>{if(e.pointerId==drag)drag=-1;});board.RegisterCallback<PointerCancelEvent>(e=>{if(e.pointerId==drag)drag=-1;});
-            board.RegisterCallback<WheelEvent>(e=>terrain.Zoom(1+Mathf.Clamp(e.delta.y,-3,3)*.05f));board.RegisterCallback<GeometryChangedEvent>(e=>terrain.Moved=true);
-            bar=Box(root,"atlas-bar");date=Text(bar,"","atlas-date");bar.Add(new Button(orders){text="Camp orders"});treasury=Text(bar,"","atlas-treasury");bar.Add(new Button(()=>terrain.Zoom(1.25f)){text="−"});bar.Add(new Button(()=>terrain.Zoom(.8f)){text="+"});
+            board.RegisterCallback<WheelEvent>(e=>{terrain.Zoom(1+Mathf.Clamp(e.delta.y,-3,3)*.05f);Reposition();});board.RegisterCallback<GeometryChangedEvent>(e=>terrain.Moved=true);
+            bar=Box(root,"atlas-bar");date=Text(bar,"","atlas-date");bar.Add(new Button(orders){text="Camp orders"});treasury=Text(bar,"","atlas-treasury");bar.Add(new Button(()=>{terrain.Zoom(1.25f);Reposition();}){text="−"});bar.Add(new Button(()=>{terrain.Zoom(.8f);Reposition();}){text="+"});
             for(int i=0;i<Realms.Length;i++){realmLabels[i]=Text(board,Realms[i].name,"atlas-realm");realmLabels[i].pickingMode=PickingMode.Ignore;}
             for(int i=0;i<Sites.Length;i++){int id=i;var s=Sites[i];var b=new Button(()=>{if(pinInput(id))Select(id);}){tooltip=s.Name};pins[i]=b;BindPlace(b,id);b.Add(new SettlementStamp(s));Text(b,s.Name,"atlas-caption").pickingMode=PickingMode.Ignore;b.AddToClassList("atlas-pin");board.Add(b);}
             scrim=Box(root,"atlas-scrim");var card=new ScrollView(ScrollViewMode.Vertical);card.AddToClassList("place-menu");scrim.Add(card);heading=Text(card,"","atlas-title");owner=Text(card,"","atlas-owner");
@@ -55,6 +55,11 @@ namespace WarsOfTheNomads
         public void Tick(){
             if(root.style.display.value==DisplayStyle.None)return;
             if(Input.touchCount==2 && scrim.style.display.value==DisplayStyle.None){var a=Input.GetTouch(0);var b=Input.GetTouch(1);float now=(a.position-b.position).magnitude,old=(a.position-a.deltaPosition-b.position+b.deltaPosition).magnitude;if(now>10&&old>10)terrain.Zoom(old/now);}
+            Reposition();
+        }
+        // Markers follow the camera in the same frame it moves: called from the gesture that moved it
+        // and again late in the frame, so they never trail the land by a frame.
+        void Reposition(){
             if(!terrain.Moved||board.panel==null||float.IsNaN(board.layout.width))return;terrain.Moved=false;
             void Put(VisualElement e,float lon,float lat){var p=board.WorldToLocal(terrain.PanelPoint(board,terrain.Place(lon,lat)));e.style.left=p.x;e.style.top=p.y;}
             for(int i=0;i<Sites.Length;i++)if(Sites[i].IsCamp)Put(pins[i],campLon,campLat);else Put(pins[i],Sites[i].Lon,Sites[i].Lat);

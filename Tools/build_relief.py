@@ -3,8 +3,11 @@
 
 Source: Mapzen Terrain Tiles on AWS Open Data (terrarium encoding), which combine
 SRTM, GMTED2010 and ETOPO1. https://registry.opendata.aws/terrain-tiles/
+Colour: NASA Blue Marble Next Generation, from NASA GIBS (public domain imagery).
+https://gibs.earthdata.nasa.gov/
 Output: int32 width, int32 height, then width*height little-endian int16 metres,
-rows from south to north. Water cells hold -32768. Standard library only.
+then width*height RGB bytes of ground colour; rows from south to north.
+Water cells hold -32768. Standard library only.
 """
 import math, os, struct, sys, urllib.request, zlib
 
@@ -59,7 +62,8 @@ def metres(lon, lat):
 def water(lon, lat, h):
     caspian = 46.5 < lon < 55.2 and lat > 36.4 and h <= -26.5
     gulf = lon > 47.3 and lat < 30.8 and h <= 0
-    return caspian or gulf
+    black_sea = lon < 42.2 and lat > 40.8 and h <= 0
+    return caspian or gulf or black_sea
 
 out = bytearray(struct.pack("<ii", W, H)); wet = 0; low = 9999; high = -9999
 for j in range(H):
@@ -73,7 +77,23 @@ for j in range(H):
         if water(lon, lat, h): out += struct.pack("<h", -32768); wet += 1
         else:
             v = max(0, min(32767, round(h))); low = min(low, v); high = max(high, v); out += struct.pack("<h", v)
+path = os.path.join(CACHE, f"bluemarble-{W}x{H}.png")
+if not os.path.exists(path):
+    urllib.request.urlretrieve("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0"
+        f"&LAYERS=BlueMarble_NextGeneration&STYLES=&CRS=EPSG:4326&BBOX={LAT0},{LON0},{LAT1},{LON1}&WIDTH={W * 2}&HEIGHT={H * 2}&FORMAT=image/png", path)
+iw, bpp, rows = png_rgb(open(path, "rb").read())
+assert iw == W * 2 and len(rows) == H * 2
+for j in range(H):
+    top = (H - 1 - j) * 2
+    for i in range(W):
+        for c in range(3):
+            out.append(sum(rows[top + v][(i * 2 + u) * bpp + c] for v in (0, 1) for u in (0, 1)) // 4)
 open(OUT, "wb").write(out)
+def colour(lon, lat):
+    i, j = round((lon - LON0) / (LON1 - LON0) * (W - 1)), round((lat - LAT0) / (LAT1 - LAT0) * (H - 1)); k = 8 + W * H * 2 + (j * W + i) * 3
+    return tuple(out[k:k + 3])
+for name, lon, lat in [("Hyrcanian forest", 51.5, 36.55), ("Hyrcanian 2", 53.0, 36.5), ("Caucasus", 43.0, 42.3), ("Kavir", 54.5, 34.6), ("Karakum", 60.0, 40.0), ("Mesopotamia", 44.6, 32.5), ("Zagros", 48.0, 33.3), ("Khorasan plain", 58.8, 36.2), ("Merv oasis", 61.9, 37.6), ("Lake Van", 43.0, 38.6), ("Arabian desert", 42.0, 30.5), ("Fergana", 67.0, 40.0)]:
+    print(name, colour(lon, lat))
 print(f"{W}x{H} cells, {wet} water, land {low}..{high} m, {len(out)} bytes")
 for name, lon, lat in [("Baghdad", 44.37, 33.31), ("Rayy", 51.44, 35.59), ("Nishapur", 58.80, 36.21), ("Merv", 62.19, 37.66), ("Damavand", 52.11, 35.95), ("Caspian", 51.0, 39.0), ("Karakum", 60.0, 40.0)]:
     print(name, round(metres(lon, lat)))
