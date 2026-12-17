@@ -1,0 +1,14 @@
+.practice { flex-grow: 1; }
+.practice-bar { flex-direction: row; align-items: center; margin-bottom: 6px; }
+.score { flex-grow: 1; font-size: 20px; color: #f5e8b9; }
+.practice-bar Button, .practice-entry { min-height: 42px; min-width: 90px; font-size: 16px; color: #243b39; background-color: #eee0b9; }
+.field { position: relative; flex-grow: 1; overflow: hidden; background-color: #ddd2aa; }
+.objective { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; border-width: 2px; border-color: #847349; background-color: #c7bd89; justify-content: center; align-items: center; }
+.flag { font-size: 26px; color: #534934; }
+.token, .goal { position: absolute; translate: -50% -50%; -unity-text-align: middle-center; -unity-font-style: bold; }
+.token { min-width: 46px; height: 42px; font-size: 17px; border-width: 2px; border-color: #f6e8c1; }
+.riders { background-color: #2d6255; color: white; border-radius: 22px; }
+.rivals { background-color: #87523e; color: white; border-radius: 2px; }
+.selected { border-width: 4px; border-color: #ffc84f; }
+.goal { font-size: 28px; color: #295d50; }
+.practice-hint { min-height: 36px; white-space: normal; font-size: 16px; color: #f8edcc; }
