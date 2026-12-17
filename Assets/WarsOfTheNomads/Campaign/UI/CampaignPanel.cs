@@ -11,8 +11,8 @@ namespace WarsOfTheNomads
         readonly Button[] markers = new Button[3];
         readonly string[] mapClasses = { "upper", "river", "town" };
         Label season, ledger, detail, forecast, title, home;
-        Button commit, pay;
-        VisualElement claimChoices;
+        Button commit, pay, raid, buy;
+        VisualElement claimChoices, campActions;
         VisualElement frame;
         BattlePanel practice;
         CampValley valley;
@@ -36,18 +36,22 @@ namespace WarsOfTheNomads
             var header = Box(frame,"header");
             Text(header,"WARS OF THE NOMADS: SELJUKS","brand");
             var content = Box(frame,"content");
-            void OpenField(bool claim) {
-                if(practice!=null || (claim && !turn.BeginClaimBattle()))return;
+            void OpenField(bool claim, bool raiding=false) {
+                if(practice!=null || (claim && !turn.BeginClaimBattle()) || (raiding && !turn.BeginRaid()))return;
                 content.style.display = DisplayStyle.None;
                 header.style.display = DisplayStyle.None;
                 root.RemoveFromClassList("canvas");
-                practice = new BattlePanel(frame, (outcome,survivors) => {
+                System.Action<BattleOutcome,int> done = (outcome,survivors) => {
                     if(claim)turn.FinishClaimBattle(outcome,survivors);
+                    if(raiding)turn.FinishRaid(outcome,survivors);
                     practice.Dispose(); practice = null; root.AddToClassList("canvas");
                     header.style.display = DisplayStyle.Flex;
                     content.style.display = DisplayStyle.Flex;
                     Refresh();
-                },claim);
+                };
+                practice = raiding
+                    ? new BattlePanel(frame, done, true, $"Caravan taken: +{CampTurn.RaidGrain} grain, +{CampTurn.RaidSilver} silver. The town shuts its market.", "The caravan escaped. The town shuts its market.")
+                    : new BattlePanel(frame, done, claim);
             }
             var practiceEntry = Action(header,"Practice battle",()=>OpenField(false));
             practiceEntry.style.minHeight = 42;
@@ -85,6 +89,9 @@ namespace WarsOfTheNomads
             pay=Action(claimChoices,$"Pay {CampTurn.GrazingFee} grain",()=>{turn.PayForAccess();Refresh();});
             Action(claimChoices,"Leave the pasture",()=>{turn.YieldPasture();Refresh();});
             Action(claimChoices,"Contest at Dry Pass",()=>OpenField(true));
+            campActions=Box(panel,"claim-choices");
+            raid=Action(campActions,"Raid the caravan road",()=>OpenField(false,true));
+            buy=Action(campActions,"Buy 1 grain for 1 silver",()=>{turn.BuyGrain();Refresh();});
             commit.AddToClassList("commit");
             SafeArea(); Refresh(); ShowAtlas();
         }
@@ -102,14 +109,14 @@ namespace WarsOfTheNomads
         {
             var chosen = turn.Order ?? turn.CampLocation;
             season.text = turn.Complete ? "Year complete" : $"{turn.Current} 1035";
-            ledger.text = $"Grain {turn.Stores.Grain}   Herd {turn.Stores.Herd}   Squads {turn.MountedSquads}";
+            ledger.text = $"Grain {turn.Stores.Grain}   Herd {turn.Stores.Herd}   Silver {turn.Silver}   Squads {turn.MountedSquads}";
             home.text = turn.CampLocation.HasValue ? "Old camp" : "▲  Your camp";
             for (int i=0; i<markers.Length; i++) {
                 var site = (Destination)i; var current = turn.CampLocation == site;
                 markers[i].text = (current ? "▲ Camp: " : "") + turn.Describe(site).Name;
-                bool closed=site==Destination.UpperPasture && !turn.UpperOpen;
+                bool closed=(site==Destination.UpperPasture && !turn.UpperOpen) || (site==Destination.TownMarket && !turn.MarketOpen);
                 if(closed)markers[i].text+=" · closed";
-                markers[i].EnableInClassList("chosen",chosen == site); markers[i].SetEnabled(!turn.Complete && !turn.ClaimPending && !closed);
+                markers[i].EnableInClassList("chosen",chosen == site); markers[i].SetEnabled(!turn.Complete && !turn.Busy && !closed);
             }
             title.text = chosen.HasValue ? turn.Describe(chosen.Value).Name : "Move your camp";
             var receipt = turn.LastTurn;
@@ -117,6 +124,7 @@ namespace WarsOfTheNomads
                 title.text = $"{receipt.Season}: {receipt.Site.Name}";
                 detail.text = $"Grain {receipt.Before.Grain} → {receipt.After.Grain}    Herd {receipt.Before.Herd} → {receipt.After.Herd}\n{receipt.Site.Note}";
                 if (receipt.Travel > 0) detail.text += $" Travel: {receipt.Travel} grain.";
+                if (receipt.Silver > 0) detail.text += $" Produce sold: +{receipt.Silver} silver.";
                 if (receipt.Season == Season.Winter) detail.text += receipt.Shortfall == 0
                     ? $" Rations met: {CampTurn.WinterRations} grain."
                     : $" Rations: {CampTurn.WinterRations - receipt.Shortfall} of {CampTurn.WinterRations}. Shortage cost {receipt.Shortfall} herd condition.";
@@ -128,6 +136,7 @@ namespace WarsOfTheNomads
             } else detail.text = turn.Current == Season.Spring ? "Tap a pasture or the market to compare your supplies before you move." : "Tap your camp to stay or another site to move.";
             var after = turn.Preview(out int shortage);
             forecast.text = turn.Order.HasValue ? $"After turn: {after.Grain} grain  /  {after.Herd} herd" : turn.Complete ? "Four seasons completed" : "Choose a site for this season";
+            if (turn.Order.HasValue && turn.MarketSilver(turn.Order.Value) > 0) forecast.text += $"  /  +{turn.MarketSilver(turn.Order.Value)} silver ({turn.Produce})";
             if (!turn.Complete && (turn.Current == Season.Autumn || turn.Current == Season.Winter)) {
                 forecast.text += $"\nWinter rations: {CampTurn.WinterRations} grain.";
                 if (turn.Current == Season.Winter && turn.Order.HasValue) forecast.text += shortage == 0 ? " Fully covered." : $" Short {shortage}: −{shortage} herd.";
@@ -135,6 +144,8 @@ namespace WarsOfTheNomads
             bool offered=turn.Claim==PastureClaim.Offered;
             claimChoices.style.display=offered?DisplayStyle.Flex:DisplayStyle.None;
             commit.style.display=offered?DisplayStyle.None:DisplayStyle.Flex;
+            raid.style.display=turn.CanRaid?DisplayStyle.Flex:DisplayStyle.None;
+            buy.style.display=turn.CanBuyGrain?DisplayStyle.Flex:DisplayStyle.None;
             if(offered){
                 title.text="Rival pasture claim";
                 detail.text="Fictional encounter · Pay for grazing rights, leave for the meadow or market, or fight. Losing closes the upper pasture; lost squads stay lost.";

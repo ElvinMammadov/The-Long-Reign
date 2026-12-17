@@ -15,9 +15,10 @@ namespace WarsOfTheNomads
         static readonly string[] Roles={"Archers","Retainers","Scouts"};
         static readonly string[] Ids={"I","II","III","A","B","C"};
         int lastScore=-1,lastRival=-1,lastSecond=-1,lastSelection=-2,lastMorale=-1;
-        readonly bool campaign;
-        public BattlePanel(VisualElement parent, Action<BattleOutcome,int> close, bool campaign=false){
-            this.campaign=campaign;
+        readonly bool campaign; readonly string won,lost;
+        public BattlePanel(VisualElement parent, Action<BattleOutcome,int> close, bool campaign=false,
+            string won="Upper pasture secured. Return with your surviving squads.",string lost="Upper pasture lost. Meadow and market remain open."){
+            this.campaign=campaign;this.won=won;this.lost=lost;
             root=new VisualElement();root.AddToClassList("practice");parent.Add(root);root.styleSheets.Add(Resources.Load<StyleSheet>("PracticeField"));
             var bar=new VisualElement();bar.AddToClassList("practice-bar");root.Add(bar);
             status=new Label();status.AddToClassList("score");bar.Add(status);
@@ -44,7 +45,7 @@ namespace WarsOfTheNomads
             lastScore=s;lastRival=r;lastSecond=sec;lastSelection=battle.Selected;lastMorale=morale;
             status.text=done?$"{battle.Outcome} · {battle.YourSurvivors}/3 squads remain":$"Dry Pass   {s} : {r}    ·    {sec}s";
             pause.SetEnabled(!done);pause.text=battle.Paused?"Resume":"Pause";leave.text=done?"Return to camp":"Withdraw";
-            hint.text=done?(campaign?(battle.Outcome==BattleOutcome.Victory?"Upper pasture secured. Return with your surviving squads.":"Upper pasture lost. Meadow and market remain open."):"Practice ended. Campaign unchanged."):battle.Paused?"Paused · orders held.":battle.Selected<0?"Select riders. Outnumber rivals in the ring for 12s total.":$"{Roles[battle.Selected]} · Morale {morale}/100. Tap ground to move.";
+            hint.text=done?(campaign?(battle.Outcome==BattleOutcome.Victory?won:lost):"Practice ended. Campaign unchanged."):battle.Paused?"Paused · orders held.":battle.Selected<0?"Select riders. Outnumber rivals in the ring for 12s total.":$"{Roles[battle.Selected]} · Morale {morale}/100. Tap ground to move.";
         }
         public void Dispose()=>world.Dispose();
     }

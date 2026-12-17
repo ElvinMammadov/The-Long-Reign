@@ -5,6 +5,7 @@ namespace WarsOfTheNomads
     public enum Destination { UpperPasture, RiverMeadow, TownMarket }
     public enum PastureClaim { Unseen, Offered, InBattle, Paid, Yielded, Won, Lost }
     public enum Season { Spring, Summer, Autumn, Winter }
+    public enum RaidState { Ready, InBattle, Done }
 
     public readonly struct Supplies
     {
@@ -27,9 +28,9 @@ namespace WarsOfTheNomads
         public readonly Season Season;
         public readonly Site Site;
         public readonly Supplies Before, After;
-        public readonly int Travel, Shortfall;
-        public TurnReceipt(Season season, Site site, Supplies before, Supplies after, int travel, int shortfall)
-        { Season = season; Site = site; Before = before; After = after; Travel = travel; Shortfall = shortfall; }
+        public readonly int Travel, Shortfall, Silver;
+        public TurnReceipt(Season season, Site site, Supplies before, Supplies after, int travel, int shortfall, int silver)
+        { Season = season; Site = site; Before = before; After = after; Travel = travel; Shortfall = shortfall; Silver = silver; }
     }
 
     public sealed class CampTurn
@@ -65,7 +66,47 @@ namespace WarsOfTheNomads
         // Private local accounts, separate from the mobile household. Grazing access
         // does not grant a land account. City governance can register one on acquisition.
         readonly System.Collections.Generic.Dictionary<string,(int grain,int silver)> holdings = new System.Collections.Generic.Dictionary<string,(int,int)>();
-        public int Silver { get; private set; } // No silver income in the nomadic chapter.
+        public int Silver { get; private set; }
+        // Herd produce sold at the town market: wool in spring, dairy in summer, horses in
+        // autumn, nothing in winter. Silver per season = herd condition / divisor.
+        static readonly int[] ProduceDivisor = { 2, 3, 2, 0 };
+        static readonly string[] ProduceNames = { "wool", "dairy", "horses", "" };
+        public string Produce => ProduceNames[(int)Current];
+        public int MarketSilver(Destination site)
+        {
+            int divisor = ProduceDivisor[(int)Current];
+            return site == Destination.TownMarket && divisor > 0 ? Stores.Herd / divisor : 0;
+        }
+        // Silver buys grain one for one, only while camped at an open market. No season spent.
+        public bool CanBuyGrain => !Complete && !Busy && MarketOpen && CampLocation == Destination.TownMarket && Silver > 0;
+        public bool BuyGrain()
+        {
+            if (!CanBuyGrain) return false;
+            Silver--; Stores = new Supplies(Stores.Grain + 1, Stores.Herd); return true;
+        }
+        // One caravan raid a year, in the riding seasons. Victory brings plunder; win or
+        // lose, the town shuts its market for the rest of this season and the next.
+        public const int RaidGrain = 4, RaidSilver = 3, RaidShutSeasons = 2;
+        public RaidState Raid { get; private set; }
+        int marketShut;
+        public bool MarketOpen => marketShut == 0;
+        public bool Busy => ClaimPending || Raid == RaidState.InBattle;
+        public bool CanRaid => !Complete && !Busy && Raid == RaidState.Ready && MountedSquads > 0 && (Current == Season.Summer || Current == Season.Autumn);
+        public bool BeginRaid()
+        {
+            if (!CanRaid) return false;
+            Raid = RaidState.InBattle; return true;
+        }
+        // The field always musters a full side, so survivors are capped by the squads the camp still has.
+        public bool FinishRaid(BattleOutcome result, int survivors)
+        {
+            if (Raid != RaidState.InBattle || result == BattleOutcome.InPlay || !Enum.IsDefined(typeof(BattleOutcome), result) || survivors < 0 || survivors > BannerBattle.PerSide) return false;
+            MountedSquads = Math.Min(MountedSquads, survivors);
+            if (result == BattleOutcome.Victory) { Stores = new Supplies(Stores.Grain + RaidGrain, Stores.Herd); Silver += RaidSilver; }
+            marketShut = RaidShutSeasons; Raid = RaidState.Done;
+            if (Order == Destination.TownMarket) Order = null;
+            return true;
+        }
         public bool TryGetHolding(string place,out (int grain,int silver) balance) => holdings.TryGetValue(place,out balance);
         public void RecordHolding(string place,int grain,int silver){if(string.IsNullOrWhiteSpace(place)||grain<0||silver<0)throw new ArgumentException("Invalid holding");holdings[place]=(grain,silver);}
         public const int GrazingFee = 5;
@@ -92,7 +133,7 @@ namespace WarsOfTheNomads
         public int TravelGrain(Destination site) => Current != Season.Spring && site != CampLocation ? 1 : 0;
         public void Select(Destination site)
         {
-            if (!Complete && !ClaimPending && (site!=Destination.UpperPasture || UpperOpen) && Enum.IsDefined(typeof(Destination), site)) Order = site;
+            if (!Complete && !Busy && (site!=Destination.UpperPasture || UpperOpen) && (site!=Destination.TownMarket || MarketOpen) && Enum.IsDefined(typeof(Destination), site)) Order = site;
         }
         public Supplies Preview() => Preview(out _);
         public Supplies Preview(out int shortfall)
@@ -110,11 +151,13 @@ namespace WarsOfTheNomads
         }
         public bool EndSeason()
         {
-            if (Complete || ClaimPending || !Order.HasValue) return false;
+            if (Complete || Busy || !Order.HasValue) return false;
             var site = Order.Value;
             var after = Preview(out int shortfall);
-            LastTurn = new TurnReceipt(Current, Describe(site), Stores, after, TravelGrain(site), shortfall);
-            Stores = after;
+            int silver = MarketSilver(site);
+            LastTurn = new TurnReceipt(Current, Describe(site), Stores, after, TravelGrain(site), shortfall, silver);
+            Stores = after; Silver += silver;
+            if (marketShut > 0) marketShut--;
             CampLocation = Order; Order = null;
             if (Current == Season.Winter) Complete = true;
             else { Current++; if(Current==Season.Summer && Claim==PastureClaim.Unseen) Claim=PastureClaim.Offered; }
