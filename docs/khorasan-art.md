@@ -9,3 +9,9 @@ This camp is a composite on the northern edge of Khorasan, not a reconstruction 
 | Swords and fittings | [Excavated sword from Nishapur, The Met](https://www.metmuseum.org/art/collection/search/449855), **9th century**, and [local belt fitting](https://www.metmuseum.org/art/collection/search/449960), **10th–11th century**. | The earlier sword is a reference for contrasting metal and scabbard surfaces, not a model attributable to the 1035 party. Retainers have readable swords, crossguards and scabbards; no claim of a single Seljuk pattern. |
 
 All meshes are original stylized game assets. No museum images or third-party models are included. These are visual and geographic references, not evidence of this exact camp, troop composition or equipment set.
+
+## Regional map relief
+
+The regional map's terrain is real elevation, not drawn. `Tools/build_relief.py` downloads [Mapzen Terrain Tiles from the AWS Open Data registry](https://registry.opendata.aws/terrain-tiles/) (a blend of SRTM, GMTED2010 and ETOPO1), samples longitude 38–68°E and latitude 29.5–43°N on a 350 × 196 grid, and writes `Assets/WarsOfTheNomads/Campaign/UI/Resources/KhorasanRelief.bytes`. Run `python3 Tools/build_relief.py` to rebuild it; it needs only the Python standard library and network access.
+
+The relief is modern. Shorelines, rivers and the Caspian's level differed in the 11th century, and the map does not show them. City markers use the modern coordinates of the medieval sites. The camp's pasture, meadow and market are game places set near Nasa, not located sites. Realm tints blend toward the nearest city's ruler and are not borders.

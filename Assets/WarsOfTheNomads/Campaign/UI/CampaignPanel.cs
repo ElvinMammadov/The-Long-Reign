@@ -67,13 +67,13 @@ namespace WarsOfTheNomads
             };
             Action(header,"Visit camp", enterValley).style.minHeight = 42;
             season = Text(header,"","season");
-            void ShowAtlas(){header.style.display=content.style.display=DisplayStyle.None;root.AddToClassList("canvas");atlas.Show();}
+            void ShowAtlas(){header.style.display=content.style.display=DisplayStyle.None;root.RemoveFromClassList("canvas");atlas.Show();}
             Action(header,"Regional map",ShowAtlas).style.minHeight=42;
             atlas=new RealmMap(root,turn,place=>{
                 atlas.Hide();root.RemoveFromClassList("canvas");
                 if(place.IsCamp)valley=new CampValley(frame,()=> $"Grain {turn.Stores.Grain} · Herd condition {turn.Stores.Herd}",()=>{valley.Dispose();valley=null;ShowAtlas();},"Regional map");
                 else city=new CityVisit(frame,place,()=>{city.Dispose();city=null;ShowAtlas();});
-            },()=>{atlas.Hide();header.style.display=content.style.display=DisplayStyle.Flex;Refresh();});
+            },()=>{atlas.Hide();root.AddToClassList("canvas");header.style.display=content.style.display=DisplayStyle.Flex;Refresh();});
             var map = Box(content,"map");
             Text(map,"KHORASAN  /  CAMPAIGN MAP","map-title");
             home = Text(map,"▲  Your camp","home");
@@ -108,7 +108,7 @@ namespace WarsOfTheNomads
             commit.AddToClassList("commit");
             SafeArea(); Refresh(); ShowAtlas();
         }
-        void Update(){ if (Screen.safeArea != lastSafe) SafeArea(); practice?.Tick(Time.unscaledDeltaTime); valley?.Tick(Time.deltaTime); }
+        void Update(){ if (Screen.safeArea != lastSafe) SafeArea(); practice?.Tick(Time.unscaledDeltaTime); valley?.Tick(Time.deltaTime); atlas?.Tick(); }
         void SafeArea()
         {
             lastSafe = Screen.safeArea;
@@ -182,6 +182,6 @@ namespace WarsOfTheNomads
         static VisualElement Box(VisualElement p,string cls){var e=new VisualElement(); e.AddToClassList(cls);p.Add(e);return e;}
         static Label Text(VisualElement p,string text,string cls){var e=new Label(text);e.AddToClassList(cls);p.Add(e);return e;}
         static Button Action(VisualElement p,string text,System.Action cb){var e=new Button(cb){text=text};p.Add(e);return e;}
-        void OnDestroy(){city?.Dispose();practice?.Dispose(); valley?.Dispose(); if(settings != null) Destroy(settings);}
+        void OnDestroy(){atlas?.Dispose();city?.Dispose();practice?.Dispose(); valley?.Dispose(); if(settings != null) Destroy(settings);}
     }
 }
