@@ -30,7 +30,7 @@ namespace LongReign
             root.AddToClassList("canvas");
             frame = Box(root,"frame");
             var header = Box(frame,"header");
-            Text(header,"THE LONG REIGN   /   BEFORE NISHAPUR","brand");
+            Text(header,"WARS OF THE NOMADS: SELJUKS","brand");
             var content = Box(frame,"content");
             var practiceEntry = Action(header,"Practice battle", () => {
                 content.style.display = DisplayStyle.None;
