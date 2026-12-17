@@ -10,4 +10,6 @@
 .ledger { flex-grow: 1; flex-basis: 0; padding-left: 19px; justify-content: center; }
 .stores { color: #f0d99c; font-size: 17px; } .title { font-size: 29px; margin-top: 16px; -unity-font-style: bold; }
 .detail, .forecast { white-space: normal; font-size: 17px; } .detail { margin-top: 8px; } .forecast { margin-top: 16px; color: #e8d393; }
+.claim-choices Button { min-height: 42px; font-size: 16px; background-color: #eee0b9; color: #243b39; }
+.claim-choices Button:disabled { opacity: .55; }
 .commit { background-color: #efe1b4; color: #19383c; min-height: 46px; font-size: 19px; margin-top: 13px; } .commit:disabled { opacity: 0.55; }

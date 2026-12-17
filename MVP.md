@@ -10,8 +10,8 @@ Build a single-player, landscape strategy game for iOS and Android. The campaign
 
 | Working prototype | Not yet delivered |
 |---|---|
-| Four seasons of grain, herd condition, travel costs and winter shortages. Destination previews and turn summaries. | A visible 3D camp, animated people and animals, camera controls, or buildings the player can inspect in the world. |
-| A separate banner contest with three formations per side. Selection, move orders, morale, pause, withdrawal and results. | Horse-and-rider models, readable formation motion and combat animation, or battle outcomes that affect the campaign. |
+| A first 3D field test with original yurt, sheep, tether and mounted rider meshes. Inspect a yurt, select the five-rider formation, pan, zoom and give ground orders. The separate campaign map handles four seasons of grain, herd condition, travel and shortages. | Physical touch/readability sign-off for the valley; richer household activity, polished animation and integrating pasture and trade decisions into the 3D world. |
+| A standalone mounted banner contest at Dry Pass and a one-time summer pasture dispute. Pay, yield, or fight; access and surviving squads carry into the same campaign season. | Device playtest of the linked encounter; interruption recovery and weapon-specific animation. |
 | Unity Play Mode checks, deterministic rules checks for all 81 seasonal routes, and an iPhone 16 build installed and launched. | A signed-off physical touch playtest, Android device verification, Nishapur, save/resume, and a complete chapter build. |
 
 The flat map and formation markers are prototypes for testing rules. **They do not meet the visual acceptance criteria for the MVP.**

@@ -11,9 +11,13 @@ namespace LongReign
         readonly Button[] markers = new Button[3];
         readonly string[] mapClasses = { "upper", "river", "town" };
         Label season, ledger, detail, forecast, title, home;
-        Button commit;
+        Button commit, pay;
+        VisualElement claimChoices;
         VisualElement frame;
         BattlePanel practice;
+        CampValley valley;
+        CityVisit city;
+        RealmMap atlas;
         PanelSettings settings;
         Rect lastSafe;
         void Start()
@@ -32,17 +36,38 @@ namespace LongReign
             var header = Box(frame,"header");
             Text(header,"WARS OF THE NOMADS: SELJUKS","brand");
             var content = Box(frame,"content");
-            var practiceEntry = Action(header,"Practice battle", () => {
+            void OpenField(bool claim) {
+                if(practice!=null || (claim && !turn.BeginClaimBattle()))return;
                 content.style.display = DisplayStyle.None;
                 header.style.display = DisplayStyle.None;
-                practice = new BattlePanel(frame, () => {
-                    practice = null;
+                root.RemoveFromClassList("canvas");
+                practice = new BattlePanel(frame, (outcome,survivors) => {
+                    if(claim)turn.FinishClaimBattle(outcome,survivors);
+                    practice.Dispose(); practice = null; root.AddToClassList("canvas");
                     header.style.display = DisplayStyle.Flex;
                     content.style.display = DisplayStyle.Flex;
-                });
-            });
+                    Refresh();
+                },claim);
+            }
+            var practiceEntry = Action(header,"Practice battle",()=>OpenField(false));
             practiceEntry.style.minHeight = 42;
+            Action enterValley = () => {
+                header.style.display = content.style.display = DisplayStyle.None;
+                root.RemoveFromClassList("canvas");
+                valley = new CampValley(frame, () => $"Grain {turn.Stores.Grain} · Herd condition {turn.Stores.Herd}", () => {
+                    valley.Dispose(); valley = null; root.AddToClassList("canvas");
+                    header.style.display = content.style.display = DisplayStyle.Flex;
+                });
+            };
+            Action(header,"Visit camp", enterValley).style.minHeight = 42;
             season = Text(header,"","season");
+            void ShowAtlas(){header.style.display=content.style.display=DisplayStyle.None;root.AddToClassList("canvas");atlas.Show();}
+            Action(header,"Regional map",ShowAtlas).style.minHeight=42;
+            atlas=new RealmMap(frame,turn,place=>{
+                atlas.Hide();root.RemoveFromClassList("canvas");
+                if(place.IsCamp)valley=new CampValley(frame,()=> $"Grain {turn.Stores.Grain} · Herd condition {turn.Stores.Herd}",()=>{valley.Dispose();valley=null;ShowAtlas();},"Regional map");
+                else city=new CityVisit(frame,place,()=>{city.Dispose();city=null;ShowAtlas();});
+            },()=>{atlas.Hide();header.style.display=content.style.display=DisplayStyle.Flex;Refresh();});
             var map = Box(content,"map");
             Text(map,"KHORASAN  /  CAMPAIGN MAP","map-title");
             home = Text(map,"▲  Your camp","home");
@@ -56,10 +81,14 @@ namespace LongReign
             ledger = Text(panel,"","stores"); title = Text(panel,"","title");
             detail = Text(panel,"","detail"); forecast = Text(panel,"","forecast");
             commit = Action(panel,"End spring",()=> { if (turn.EndSeason()) Refresh(); });
+            claimChoices=Box(panel,"claim-choices");
+            pay=Action(claimChoices,$"Pay {CampTurn.GrazingFee} grain",()=>{turn.PayForAccess();Refresh();});
+            Action(claimChoices,"Leave the pasture",()=>{turn.YieldPasture();Refresh();});
+            Action(claimChoices,"Contest at Dry Pass",()=>OpenField(true));
             commit.AddToClassList("commit");
-            SafeArea(); Refresh();
+            SafeArea(); Refresh(); ShowAtlas();
         }
-        void Update(){ if (Screen.safeArea != lastSafe) SafeArea(); practice?.Tick(Time.unscaledDeltaTime); }
+        void Update(){ if (Screen.safeArea != lastSafe) SafeArea(); practice?.Tick(Time.unscaledDeltaTime); valley?.Tick(Time.deltaTime); }
         void SafeArea()
         {
             lastSafe = Screen.safeArea;
@@ -73,12 +102,14 @@ namespace LongReign
         {
             var chosen = turn.Order ?? turn.CampLocation;
             season.text = turn.Complete ? "Year complete" : $"{turn.Current} 1035";
-            ledger.text = $"Grain  {turn.Stores.Grain}     Herd condition  {turn.Stores.Herd}";
+            ledger.text = $"Grain {turn.Stores.Grain}   Herd {turn.Stores.Herd}   Squads {turn.MountedSquads}";
             home.text = turn.CampLocation.HasValue ? "Old camp" : "▲  Your camp";
             for (int i=0; i<markers.Length; i++) {
                 var site = (Destination)i; var current = turn.CampLocation == site;
                 markers[i].text = (current ? "▲ Camp: " : "") + turn.Describe(site).Name;
-                markers[i].EnableInClassList("chosen",chosen == site); markers[i].SetEnabled(!turn.Complete);
+                bool closed=site==Destination.UpperPasture && !turn.UpperOpen;
+                if(closed)markers[i].text+=" · closed";
+                markers[i].EnableInClassList("chosen",chosen == site); markers[i].SetEnabled(!turn.Complete && !turn.ClaimPending && !closed);
             }
             title.text = chosen.HasValue ? turn.Describe(chosen.Value).Name : "Move your camp";
             var receipt = turn.LastTurn;
@@ -101,11 +132,22 @@ namespace LongReign
                 forecast.text += $"\nWinter rations: {CampTurn.WinterRations} grain.";
                 if (turn.Current == Season.Winter && turn.Order.HasValue) forecast.text += shortage == 0 ? " Fully covered." : $" Short {shortage}: −{shortage} herd.";
             }
+            bool offered=turn.Claim==PastureClaim.Offered;
+            claimChoices.style.display=offered?DisplayStyle.Flex:DisplayStyle.None;
+            commit.style.display=offered?DisplayStyle.None:DisplayStyle.Flex;
+            if(offered){
+                title.text="Rival pasture claim";
+                detail.text="Fictional encounter · Pay for grazing rights, leave for the meadow or market, or fight. Losing closes the upper pasture; lost squads stay lost.";
+                bool affordable=turn.Stores.Grain>=CampTurn.GrazingFee;pay.SetEnabled(affordable);
+                forecast.text=affordable?$"Pay: {turn.Stores.Grain} → {turn.Stores.Grain-CampTurn.GrazingFee} grain. No season spent.":$"Need {CampTurn.GrazingFee} grain; you have {turn.Stores.Grain}. Leave or contest.";
+            }else if(turn.Current==Season.Summer && !turn.Order.HasValue && !turn.ClaimPending){
+                forecast.text=(turn.Claim==PastureClaim.Paid?$"Paid {CampTurn.GrazingFee} grain. Pasture open.":turn.UpperOpen?"Pasture won.":"Pasture conceded. Choose meadow or market.")+$" Summer order still available.";
+            }
             commit.text = turn.Complete ? "Year complete" : $"End {turn.Current.ToString().ToLowerInvariant()}"; commit.SetEnabled(turn.Order.HasValue && !turn.Complete);
         }
         static VisualElement Box(VisualElement p,string cls){var e=new VisualElement(); e.AddToClassList(cls);p.Add(e);return e;}
         static Label Text(VisualElement p,string text,string cls){var e=new Label(text);e.AddToClassList(cls);p.Add(e);return e;}
         static Button Action(VisualElement p,string text,System.Action cb){var e=new Button(cb){text=text};p.Add(e);return e;}
-        void OnDestroy(){if(settings != null) Destroy(settings);}
+        void OnDestroy(){city?.Dispose();practice?.Dispose(); valley?.Dispose(); if(settings != null) Destroy(settings);}
     }
 }
