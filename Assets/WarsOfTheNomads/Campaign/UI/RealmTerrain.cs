@@ -13,9 +13,6 @@ namespace WarsOfTheNomads
         public const float Lon0 = 38f, Lon1 = 68f, Lat0 = 29.5f, Lat1 = 43f;
         const float Squeeze = .804f, Lift = 20f / 111000f, Pitch = 55f, Near = 4.5f, Far = 14f, Skirt = .6f;
         const short Water = short.MinValue;
-        static readonly Color32[] RealmTints = {
-            new Color32(201, 168, 141, 255), new Color32(210, 190, 139, 255),
-            new Color32(169, 191, 157, 255), new Color32(174, 179, 197, 255) };
         readonly GameObject world; readonly Camera cam; readonly Mesh mesh, sea, woods; readonly Material mat;
         static readonly Color32 Sea = new Color32(126, 168, 173, 255);
         readonly int w, h; readonly short[] metres;
@@ -24,9 +21,17 @@ namespace WarsOfTheNomads
         static float Width => (Lon1 - Lon0) * Squeeze;
         static float Depth => Lat1 - Lat0;
 
-        // cities: position and realm index (0–3) used to tint approximate spheres of power.
-        public RealmTerrain((float lon, float lat, int realm)[] cities)
+        // Every point of land belongs to the realm of its nearest holding. Each realm is edged with
+        // a dark line and a band of its colour that fades inland; unruled land carries no colour.
+        public RealmTerrain(Realm[] realms, (float lon, float lat, int realm)[] holdings)
         {
+            var edge = new Color32(58, 44, 34, 255);
+            var spot = new Vector2[holdings.Length]; var owner = new int[holdings.Length];
+            for (int n = 0; n < holdings.Length; n++)
+            {
+                spot[n] = new Vector2((holdings[n].lon - Lon0) * Squeeze, holdings[n].lat - Lat0);
+                owner[n] = realms[holdings[n].realm].Claimed ? holdings[n].realm : -1;
+            }
             var data = Resources.Load<TextAsset>("KhorasanRelief").bytes;
             w = BitConverter.ToInt32(data, 0); h = BitConverter.ToInt32(data, 4);
             metres = new short[w * h];
@@ -70,7 +75,15 @@ namespace WarsOfTheNomads
                 var ground = new Color(r / 255f * 1.2f + .04f, g / 255f * 1.2f + .04f, b / 255f * 1.17f + .03f);
                 if (forest) ground = Color.Lerp(ground, new Color32(74, 104, 58, 255), .55f);
                 float snow = Mathf.InverseLerp(3000, 3600, m);
-                var c = Color.Lerp(Color.Lerp(ground, Realm(cities, lon, lat), .14f), new Color32(240, 238, 232, 255), snow) * shade;
+                // Distance to the nearest holding, and to the nearest holding of any other realm.
+                var here = new Vector2(i * dx, j * dz); int mine = 0; float near = float.MaxValue;
+                for (int n = 0; n < spot.Length; n++) { float d = (spot[n] - here).sqrMagnitude; if (d < near) { near = d; mine = n; } }
+                float other = float.MaxValue;
+                for (int n = 0; n < spot.Length; n++) if (owner[n] != owner[mine]) other = Mathf.Min(other, (spot[n] - here).sqrMagnitude);
+                float inland = Mathf.Sqrt(other) - Mathf.Sqrt(near);
+                if (owner[mine] >= 0) ground = Color.Lerp(ground, realms[owner[mine]].Tint, Mathf.Lerp(.4f, .1f, Mathf.SmoothStep(0, 1, inland / .55f)));
+                ground = Color.Lerp(ground, edge, .8f * (1 - Mathf.SmoothStep(0, 1, inland / .17f)));
+                var c = Color.Lerp(ground, new Color32(240, 238, 232, 255), snow) * shade;
                 colours[k] = new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b), 1);
                 if (forest && wet[k] < .2f)
                     for (int n = 0; n < 2; n++)
@@ -116,18 +129,6 @@ namespace WarsOfTheNomads
         }
 
         float Land(int i, int j) { short m = metres[Mathf.Clamp(j, 0, h - 1) * w + Mathf.Clamp(i, 0, w - 1)]; return m == Water ? 0 : m; }
-        // Soft blend toward the nearest cities' realms: approximate spheres, not surveyed borders.
-        static Color Realm((float lon, float lat, int realm)[] cities, float lon, float lat)
-        {
-            Color sum = Color.clear; float total = 0;
-            foreach (var c in cities)
-            {
-                float x = (c.lon - lon) * Squeeze, z = c.lat - lat, weight = 1f / Mathf.Pow(x * x + z * z + .05f, 3);
-                sum += (Color)RealmTints[c.realm] * weight; total += weight;
-            }
-            return sum / total;
-        }
-
         // World position of a place, standing on the relief.
         public Vector3 Place(float lon, float lat)
         {

@@ -6,28 +6,27 @@ namespace WarsOfTheNomads
 {
     internal sealed class MapPlace
     {
-        public readonly string Name,Realm,Trade; public readonly float Lon,Lat; public readonly int Stock,Sphere; public readonly bool IsCamp;
-        // sphere: 0 Buyid, 1 western Iranian lords, 2 Ghaznavid, 3 Qarakhanid. Used only to tint the relief.
-        public MapPlace(string name,string realm,string trade,float lon,float lat,int stock,int sphere,bool camp=false){Name=name;Realm=realm;Trade=trade;Lon=lon;Lat=lat;Stock=stock;Sphere=sphere;IsCamp=camp;}
+        public readonly string Name,Realm,Trade; public readonly float Lon,Lat; public readonly int Stock; public readonly bool IsCamp;
+        public MapPlace(string name,string realm,string trade,float lon,float lat,int stock,bool camp=false){Name=name;Realm=realm;Trade=trade;Lon=lon;Lat=lat;Stock=stock;IsCamp=camp;}
     }
     internal sealed class RealmMap
     {
         // Modern coordinates of the medieval sites, rounded; markers are enlarged for touch.
         // The camp stands on the Nasa–Farava frontier north of the Kopet Dagh.
         static readonly MapPlace[] Sites={
-            new MapPlace("Seljuk camp","Seljuk following","Herding",55.9f,39.0f,0,2,true),
-            new MapPlace("Baghdad","Buyid sphere","River trade",44.37f,33.31f,60,0),new MapPlace("Hamadan","Western Iranian lords","Caravans",48.51f,34.80f,21,1),
-            new MapPlace("Rayy","Western Iranian lords","Textiles",51.44f,35.59f,29,1),new MapPlace("Nasa","Ghaznavid frontier","Grain market",58.20f,37.98f,16,2),
-            new MapPlace("Nishapur","Ghaznavids","Pottery and textiles",58.80f,36.21f,38,2),new MapPlace("Merv","Ghaznavids","Irrigated farms",62.19f,37.66f,34,2),
-            new MapPlace("Herat","Ghaznavids","Orchards and trade",62.20f,34.35f,24,2),new MapPlace("Bukhara","Qarakhanids","City markets",64.42f,39.77f,32,3)};
-        static readonly (string name,float lon,float lat)[] Realms={("BUYID",46.2f,31.6f),("WESTERN LORDS",50.2f,33.4f),("GHAZNAVID",61f,35.6f),("QARAKHANID",65.6f,41.2f)};
-        readonly RealmTerrain terrain; readonly Label[] realmLabels=new Label[Realms.Length]; float campLon=55.9f,campLat=39.0f;
+            new MapPlace("Seljuk camp","Seljuk following","Herding",55.9f,39.0f,0,true),
+            new MapPlace("Baghdad","Buyids of Iraq","River trade",44.37f,33.31f,60),new MapPlace("Hamadan","Kakuyids, contested by the Ghaznavids","Caravans",48.51f,34.80f,21),
+            new MapPlace("Rayy","Ghaznavids","Textiles",51.44f,35.59f,29),new MapPlace("Nasa","Ghaznavid frontier","Grain market",58.20f,37.98f,16),
+            new MapPlace("Nishapur","Ghaznavids","Pottery and textiles",58.80f,36.21f,38),new MapPlace("Merv","Ghaznavids","Irrigated farms",62.19f,37.66f,34),
+            new MapPlace("Herat","Ghaznavids","Orchards and trade",62.20f,34.35f,24),new MapPlace("Bukhara","Qarakhanids","City markets",64.42f,39.77f,32)};
+        static Realm[] Realms=>Realms1035.All;
+        readonly RealmTerrain terrain; readonly Label[] realmLabels=new Label[Realms1035.All.Length]; float campLon=55.9f,campLat=39.0f;
         int drag=-1; bool dragging; Vector2 dragFrom;
         readonly CampTurn turn; readonly Action<MapPlace> visit; readonly VisualElement root,board,bar,body,scrim;readonly Label heading,owner,economy,date,treasury;readonly Button[] pins=new Button[Sites.Length];readonly Button inspect,accounts,campOrders,close;int selected;
         public RealmMap(VisualElement parent,CampTurn model,Action<MapPlace> visit,Action orders){turn=model;this.visit=visit;root=new VisualElement();root.AddToClassList("atlas");root.styleSheets.Add(Resources.Load<StyleSheet>("RealmMap"));parent.Add(root);
             // The land fills the whole screen, under the notch; only the small bar respects the safe area.
             body=Box(root,"atlas-body");board=Box(body,"atlas-land");
-            var cities=new System.Collections.Generic.List<(float,float,int)>();foreach(var s in Sites)if(!s.IsCamp)cities.Add((s.Lon,s.Lat,s.Sphere));terrain=new RealmTerrain(cities.ToArray());
+            terrain=new RealmTerrain(Realms1035.All,Realms1035.Holdings);
             // Drag the land to pan; pinch, the wheel or the bar buttons zoom. Pins keep their own tap and hold.
             board.RegisterCallback<PointerDownEvent>(e=>{if(e.target!=board||drag!=-1)return;drag=e.pointerId;dragFrom=e.position;dragging=false;board.CapturePointer(drag);});
             board.RegisterCallback<PointerMoveEvent>(e=>{if(e.pointerId!=drag||Input.touchCount>1)return;Vector2 now=e.position;if(!dragging&&(now-dragFrom).magnitude<7)return;dragging=true;terrain.Pan(board,dragFrom,now);dragFrom=now;Reposition();});
@@ -35,7 +34,7 @@ namespace WarsOfTheNomads
             board.RegisterCallback<PointerCaptureOutEvent>(e=>{if(e.pointerId==drag)drag=-1;});board.RegisterCallback<PointerCancelEvent>(e=>{if(e.pointerId==drag)drag=-1;});
             board.RegisterCallback<WheelEvent>(e=>{terrain.Zoom(1+Mathf.Clamp(e.delta.y,-3,3)*.05f);Reposition();});board.RegisterCallback<GeometryChangedEvent>(e=>terrain.Moved=true);
             bar=Box(root,"atlas-bar");date=Text(bar,"","atlas-date");bar.Add(new Button(orders){text="Camp orders"});treasury=Text(bar,"","atlas-treasury");bar.Add(new Button(()=>{terrain.Zoom(1.25f);Reposition();}){text="−"});bar.Add(new Button(()=>{terrain.Zoom(.8f);Reposition();}){text="+"});
-            for(int i=0;i<Realms.Length;i++){realmLabels[i]=Text(board,Realms[i].name,"atlas-realm");realmLabels[i].pickingMode=PickingMode.Ignore;}
+            for(int i=0;i<Realms.Length;i++){realmLabels[i]=Text(board,Realms[i].Name,"atlas-realm");realmLabels[i].pickingMode=PickingMode.Ignore;if(!Realms[i].Claimed)realmLabels[i].AddToClassList("atlas-waste");}
             for(int i=0;i<Sites.Length;i++){int id=i;var s=Sites[i];var b=new Button(()=>{if(pinInput(id))Select(id);}){tooltip=s.Name};pins[i]=b;BindPlace(b,id);b.Add(new SettlementStamp(s));Text(b,s.Name,"atlas-caption").pickingMode=PickingMode.Ignore;b.AddToClassList("atlas-pin");board.Add(b);}
             scrim=Box(root,"atlas-scrim");var card=new ScrollView(ScrollViewMode.Vertical);card.AddToClassList("place-menu");scrim.Add(card);heading=Text(card,"","atlas-title");owner=Text(card,"","atlas-owner");
             accounts=new Button(()=>{bool reveal=economy.style.display.value==DisplayStyle.None;economy.style.display=reveal?DisplayStyle.Flex:DisplayStyle.None;accounts.text=reveal?"Hide economy":"Check economy";});card.Add(accounts);
@@ -63,7 +62,7 @@ namespace WarsOfTheNomads
             if(!terrain.Moved||board.panel==null||float.IsNaN(board.layout.width))return;terrain.Moved=false;
             void Put(VisualElement e,float lon,float lat){var p=board.WorldToLocal(terrain.PanelPoint(board,terrain.Place(lon,lat)));e.style.left=p.x;e.style.top=p.y;}
             for(int i=0;i<Sites.Length;i++)if(Sites[i].IsCamp)Put(pins[i],campLon,campLat);else Put(pins[i],Sites[i].Lon,Sites[i].Lat);
-            for(int i=0;i<Realms.Length;i++)Put(realmLabels[i],Realms[i].lon,Realms[i].lat);
+            for(int i=0;i<Realms.Length;i++)Put(realmLabels[i],Realms[i].Lon,Realms[i].Lat);
         }
         bool pinInput(int id)=>scrim.style.display.value==DisplayStyle.None && pins[id].enabledInHierarchy;
         void BindPlace(Button pin,int id){
