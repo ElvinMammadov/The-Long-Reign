@@ -10,11 +10,13 @@ Build a single-player, landscape strategy game for iOS and Android. The campaign
 
 | Working prototype | Not yet delivered |
 |---|---|
-| A first 3D field test with original yurt, sheep, tether and mounted rider meshes. Inspect a yurt, select the five-rider formation, pan, zoom and give ground orders. The separate campaign map handles four seasons of grain, herd condition, travel and shortages. | Physical touch/readability sign-off for the valley; richer household activity, polished animation and integrating pasture and trade decisions into the 3D world. |
-| A standalone mounted banner contest at Dry Pass and a one-time summer pasture dispute. Pay, yield, or fight; access and surviving squads carry into the same campaign season. | Device playtest of the linked encounter; interruption recovery and weapon-specific animation. |
-| Unity Play Mode checks, deterministic rules checks for all 81 seasonal routes, and an iPhone 16 build installed and launched. | A signed-off physical touch playtest, Android device verification, Nishapur, save/resume, and a complete chapter build. |
+| A 3D camp with original yurt, sheep, tether and mounted rider meshes. Inspect a yurt, select the five-rider formation, pan, zoom and give ground orders. | Physical touch and readability sign-off for the valley; richer household activity, polished animation and bringing pasture decisions into the 3D world. |
+| Four seasons of grain, herd condition, travel and shortages. Four camp yurts that earn dinars or herd, lower winter rations or raise riders, one per season. | Yurts as buildings in the 3D camp; balancing of the placeholder costs and outputs. |
+| A mounted banner contest at Dry Pass, a one-time summer pasture dispute, and one caravan raid a year. Results, plunder and surviving squads carry into the same season. | Device playtest of the linked encounters; a caravan on the field; interruption recovery and weapon-specific animation. |
+| A regional map as 3D relief from real elevation and satellite colour, with woodland, eight cities at their real positions and the borders of 24 realms as of May 1035. | Rivers and roads; a smooth coastline; income for the other realms; touch sign-off for pan, zoom and hold. |
+| Deterministic rule checks for all 81 seasonal routes, yurts, recruiting and raids; a Unity batch compile; an iPhone 16 build installed and launched; an iPhone 18 Pro simulator build launched. | A signed-off physical touch playtest, Android device verification, Nishapur, save/resume, and a complete chapter build. |
 
-The flat map and formation markers are prototypes for testing rules. **They do not meet the visual acceptance criteria for the MVP.**
+The seasonal panel and formation markers are prototypes for testing rules. **They do not meet the visual acceptance criteria for the MVP.** The regional map and the 3D camp are the first screens built toward them; neither has passed a device playtest.
 
 ## Player journey and acceptance checks
 
@@ -26,7 +28,7 @@ Build one stylized 3D river valley. Use a small coherent asset set: household yu
 
 ### 2. Make one year of decisions
 
-Start without a city. Compare the market and two pastures. Show the effect on grain and the flock before the player commits. Spring establishes the camp; summer rewards staying or moving for better grazing; autumn shows the coming winter requirement; winter settles rations exactly once. A shortfall weakens the flock rather than breaking progression.
+Start without a city. Compare the market and two pastures. Show the effect on grain and the flock before the player commits. Spring establishes the camp; summer rewards staying or moving for better grazing; autumn shows the coming winter requirement; winter settles rations exactly once. A shortfall weakens the flock rather than breaking progression. The camp grows by raising yurts that work on their own each season; the player does not trade by hand. Coin is counted in dinars.
 
 **Pass:** Finish the year by two different routes. Switching a preview spends nothing. The camp moves to the chosen site and the receipt explains the result. The destination on the map, the forecast and the final stores agree after every turn.
 
@@ -57,4 +59,4 @@ Existing work: [setup #2](https://github.com/ElvinMammadov/Wars-of-the-Nomads-Se
 
 Anchor the opening in the Seljuk leaders’ search for pasture in 1035. Distinguish the reported entries into Nishapur in 1038 from the change in provincial power at Dandanqan in 1040. The player’s household, the dispute, prices and quarterly turns are inventions for play. See [Peacock on the early Seljuks](https://doi.org/10.1515/9780748638277-007) and [Iranica on Dandanqan](https://www.iranicaonline.org/articles/dandanqan/). Record place, date, uncertainty and usage rights for art references. A later court image is not a uniform for an ordinary rider in 1035.
 
-Use original or cleared assets, with matching scale, lighting and animation. Get approval before buying a pack. Out of scope: multiplayer, real-time construction timers, a full Middle East map, later dynasties, siege simulation, thousands of independently simulated soldiers, monetization and public store launch.
+Use original or cleared assets, with matching scale, lighting and animation. Get approval before buying a pack. The regional map shows the lands from Baghdad to Bukhara for orientation; the playable chapter stays in Khorasan. Out of scope: multiplayer, real-time construction timers, a playable campaign across the whole Middle East, later dynasties, siege simulation, thousands of independently simulated soldiers, monetization and public store launch.
