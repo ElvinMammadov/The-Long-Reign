@@ -13,3 +13,9 @@
 .claim-choices Button { min-height: 42px; font-size: 16px; background-color: #eee0b9; color: #243b39; }
 .claim-choices Button:disabled { opacity: .55; }
 .commit { background-color: #efe1b4; color: #19383c; min-height: 46px; font-size: 19px; margin-top: 13px; } .commit:disabled { opacity: 0.55; }
+.yurts { flex-grow: 1; }
+.yurt-row { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 5px; }
+.yurt-row .title { margin-top: 0; font-size: 24px; }
+.yurt-name { font-size: 16px; white-space: normal; flex-shrink: 1; }
+.yurt-row Button { min-height: 42px; min-width: 250px; font-size: 15px; background-color: #eee0b9; color: #243b39; }
+.yurt-row Button:disabled { opacity: .55; }

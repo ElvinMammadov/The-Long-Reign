@@ -25,10 +25,71 @@ static class Program
         }
         Console.WriteLine("PASS: pay, insufficient grain, yield, victory, defeat, draw, withdrawal, freeze, survivors and one-shot settlement.");
     }
+    // Ends seasons at the given sites, settling the summer claim by victory on the way.
+    static CampTurn Reach(params Destination[] sites)
+    {
+        var t=new CampTurn();
+        foreach(var site in sites){
+            if(t.ClaimPending)Check(t.BeginClaimBattle() && t.FinishClaimBattle(BattleOutcome.Victory,3),"Settle claim");
+            t.Select(site);Check(t.EndSeason(),"Reach "+site);
+        }
+        if(t.ClaimPending)Check(t.BeginClaimBattle() && t.FinishClaimBattle(BattleOutcome.Victory,3),"Settle claim");
+        return t;
+    }
+    static void EconomyChecks()
+    {
+        const Destination River=Destination.RiverMeadow, Town=Destination.TownMarket;
+        // Yurts: paid once, one per season, and they work on their own at season end.
+        var t=new CampTurn();
+        Check(!t.CanRaise(Yurt.GrainStore) && !t.Raise(Yurt.Warriors) && !t.Raise((Yurt)9) && t.Dinars==0,"No dinars, no dinars yurts");
+        Check(t.Raise(Yurt.FeltWorkshop) && t.Has(Yurt.FeltWorkshop) && t.Stores.Grain==3 && !t.Raise(Yurt.FeltWorkshop) && !t.Raise(Yurt.Herders) && t.Current==Season.Spring,"One yurt per season, no season spent");
+        t.Select(River);Check(Equal(t.Preview(),new Supplies(2,7)) && t.Dinars==0,"Previewing earns nothing");
+        Check(t.EndSeason() && t.Dinars==2 && t.LastTurn.Dinars==2,"Felt workshop pays at season end");
+        Check(t.ClaimPending && !t.CanRaise(Yurt.Herders),"No building during a dispute");
+        Check(t.BeginClaimBattle() && t.FinishClaimBattle(BattleOutcome.Victory,3) && t.Raise(Yurt.Herders) && t.Stores.Grain==0,"Herders' yurt");
+        t.Select(River);Check(Equal(t.Preview(),new Supplies(0,10)) && t.EndSeason() && Equal(t.Stores,new Supplies(0,10)) && t.Dinars==4,"Herders add 1 herd; preview matches");
+        Check(t.Rations==6 && t.Raise(Yurt.GrainStore) && t.Dinars==2 && t.Rations==4,"Grain store lowers rations");
+        t.Select(River);Check(Equal(t.Preview(),new Supplies(2,11)) && t.EndSeason() && t.Dinars==4 && t.Current==Season.Winter,"Autumn");
+        Check(t.Raise(Yurt.Warriors) && t.Dinars==1 && !t.CanRecruit,"Warriors' yurt; full squads cannot recruit");
+        t.Select(River);Check(Equal(t.Preview(out var shortYurt),new Supplies(0,10)) && shortYurt==1,"Winter: 4 rations, no winter herd bonus");
+        Check(t.EndSeason() && t.Complete && Equal(t.Stores,new Supplies(0,10)) && t.Dinars==3 && t.LastTurn.Shortfall==1 && !t.CanRaise(Yurt.Herders) && !t.Recruit(),"Year ends; nothing after");
+        // Recruiting: needs the warriors' yurt, a missing squad, dinars and grain.
+        t=new CampTurn();t.Raise(Yurt.FeltWorkshop);t.Select(Town);t.EndSeason();
+        Check(t.BeginClaimBattle() && t.FinishClaimBattle(BattleOutcome.Defeat,1) && t.MountedSquads==1 && !t.Recruit(),"No yurt, no recruits");
+        t.Select(Town);Check(t.EndSeason() && t.Dinars==4 && t.Stores.Grain==10 && t.Raise(Yurt.Warriors) && t.Dinars==1 && !t.Recruit(),"Too little dinars");
+        Check(t.BeginRaid() && !t.CanRecruit && !t.CanRaise(Yurt.Herders) && t.FinishRaid(BattleOutcome.Victory,1) && t.Dinars==4 && t.Stores.Grain==14,"Raid plunder; frozen while fighting");
+        Check(t.Recruit() && t.MountedSquads==2 && t.Dinars==1 && t.Stores.Grain==13 && !t.Recruit() && t.Current==Season.Autumn,"Recruit one squad, no season spent");
+        // Raid: not in spring, once a year, frozen while in battle, plunder only on victory.
+        t=new CampTurn();Check(!t.CanRaid && !t.BeginRaid(),"No spring raid");
+        t=new CampTurn();t.Select(River);t.EndSeason();Check(t.ClaimPending && !t.BeginRaid(),"Settle the claim before raiding");
+        foreach(var outcome in new[]{BattleOutcome.Victory,BattleOutcome.Withdrawal,BattleOutcome.Defeat,BattleOutcome.Draw}){
+            t=Reach(Town);var before=t.Stores;t.Select(Town);
+            Check(t.CanRaid && t.BeginRaid() && !t.BeginRaid() && t.Busy,"Raid begins once");
+            t.Select(River);Check(!t.EndSeason() && !t.FinishRaid(BattleOutcome.InPlay,2) && !t.FinishRaid(outcome,4) && !t.FinishRaid(outcome,-1),"Frozen until a valid result");
+            Check(t.FinishRaid(outcome,2) && !t.FinishRaid(outcome,2) && !t.CanRaid && t.Raid==RaidState.Done && t.MountedSquads==2 && t.Current==Season.Summer,"One result, no season spent");
+            bool won=outcome==BattleOutcome.Victory;
+            Check(t.Dinars==(won?CampTurn.RaidDinars:0) && Equal(t.Stores,new Supplies(before.Grain+(won?CampTurn.RaidGrain:0),before.Herd)),"Plunder only on victory");
+            // The market shuts for this season and the next, then reopens.
+            Check(!t.MarketOpen && t.Order==null,"Market shut, market order dropped");
+            t.Select(Town);Check(t.Order==null && !t.EndSeason(),"Cannot order the shut market");
+            t.Select(River);Check(t.EndSeason() && !t.MarketOpen && t.Current==Season.Autumn,"Shut through the next season");
+            t.Select(Town);Check(t.Order==null,"Still shut in autumn");
+            t.Select(River);Check(t.EndSeason() && t.MarketOpen && t.Current==Season.Winter && !t.CanRaid,"Reopens for winter; no winter raid");
+            t.Select(Town);Check(t.Order==Town && t.EndSeason() && t.Complete,"Year completes");
+        }
+        // Survivors never exceed the squads the camp brought.
+        t=new CampTurn();t.Select(River);t.EndSeason();Check(t.BeginClaimBattle() && t.FinishClaimBattle(BattleOutcome.Defeat,1),"Lose squads");
+        Check(t.BeginRaid() && t.FinishRaid(BattleOutcome.Victory,3) && t.MountedSquads==1,"Raid cannot add squads");
+        t=new CampTurn();t.Select(River);t.EndSeason();t.BeginClaimBattle();t.FinishClaimBattle(BattleOutcome.Defeat,0);Check(!t.CanRaid,"No riders, no raid");
+        // An autumn raid keeps the market shut through winter.
+        t=Reach(River,River);Check(t.BeginRaid() && t.FinishRaid(BattleOutcome.Defeat,3),"Autumn raid");t.Select(River);t.EndSeason();Check(t.Current==Season.Winter && !t.MarketOpen,"Autumn raid shuts the winter market");
+        Console.WriteLine("PASS: camp yurts, seasonal output, lower rations, recruiting, one raid a year, plunder and the market shutting and reopening.");
+    }
     static void Main()
     {
         BattleChecks.Run();
         ClaimChecks();
+        EconomyChecks();
         var spring = new[] { new Supplies(4,8), new Supplies(5,7), new Supplies(10,4) };
         var summer = new[] { new Supplies(-2,4), new Supplies(0,2), new Supplies(3,-1) };
         int routes = 0, shortages = 0, covered = 0;

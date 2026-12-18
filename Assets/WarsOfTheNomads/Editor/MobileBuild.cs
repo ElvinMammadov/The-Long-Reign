@@ -32,7 +32,7 @@ namespace WarsOfTheNomads.EditorTools
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.companyName = "Elvin Mammadov";
             PlayerSettings.productName = "Wars of the Nomads: Seljuks";
-            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group), "com.elvinmammadov.thelongreign");
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group), "com.elvinmammadov.warsofthenomads");
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Scene }, locationPathName = output, target = target });
             if (result.summary.result != BuildResult.Succeeded) throw new Exception($"{target} build: {result.summary.result} ({result.summary.totalErrors} errors)");
